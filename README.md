@@ -1,44 +1,57 @@
 # Arba'in Navaviya — Telegram Quiz (Mini App + Ustoz Paneli)
 
+«Arba'in Navaviya sharhi» kitobi bo'yicha 15 soniyalik taymerli savol-javob: o'quvchilar uchun Telegram Mini App, ustoz uchun boshqaruv paneli.
+
+## Internetdagi manzillar (Vercel)
+
+- O'quvchilar: Telegram bot → `/start` → **📚 Testni ochish**
+- Mini App: https://quiz-bot-black.vercel.app
+- Ustoz paneli: https://quiz-bot-black.vercel.app/admin (parol — Vercel'dagi `ADMIN_PASSWORD`, kompyuterdagi `.env` da ham shu)
+
 ## Tuzilma
 
 ```
-Quizz bot/
-├── src/            Node.js backend (bot + API)
-├── prisma/         Baza sxemasi, migratsiyalar, seed (51 bo'lim, 156 savol)
+├── src/            Node.js backend (bot + API) — Vercel'da ham, kompyuterda ham shu kod ishlaydi
+├── api/index.js    Vercel serverless funksiyasi (src/index.js ni ulaydi)
+├── prisma/         Baza sxemasi, migratsiyalar, seed
 ├── miniapp/        O'quvchilar uchun React Mini App
 ├── admin/          Ustoz uchun React Admin Panel
-└── .env            Sozlamalar (baza, token, parol) — hech kimga bermang!
+├── scripts/        Vercel build va Telegram botni ulash skriptlari
+├── vercel.json     Vercel sozlamalari
+└── .env            Maxfiy sozlamalar (faqat kompyuterda) — GitHub'ga yuklanmaydi!
 ```
 
-## Birinchi marta o'rnatish
+## Yangilash (deploy)
+
+GitHub'dagi `main` branch'ga push qilinsa, Vercel o'zi yangi versiyani chiqaradi. Har bir production deploy paytida:
+
+1. bazaga yangi migratsiyalar qo'llanadi (`prisma migrate deploy`);
+2. Mini App va Ustoz paneli build qilinadi;
+3. Telegram bot (webhook + "📚 Test" menyu tugmasi) avtomatik yangi manzilga ulanadi.
+
+Kompyuterdan to'g'ridan-to'g'ri deploy qilish:
+
+```powershell
+npx.cmd vercel --prod
+```
+
+Vercel'dagi sozlamalar (Project → Settings → Environment Variables): `DATABASE_URL`, `DIRECT_URL`, `BOT_TOKEN`, `ADMIN_PASSWORD`, `TOKENS_ONLY_FIRST_ATTEMPT`.
+
+## Kompyuterda ishlatish (ixtiyoriy)
 
 ```powershell
 npm.cmd run setup
-npx.cmd prisma migrate deploy
-npm.cmd run db:seed
 npm.cmd run build
-```
-
-`.env` faylida `NGROK_AUTHTOKEN` to'ldirilgan bo'lishi kerak (dashboard.ngrok.com → Your Authtoken).
-
-## Har safar ishga tushirish
-
-Eng osoni: loyiha papkasidagi **start.bat** faylini ikki marta bosing.
-
-Yoki terminalda (PowerShell):
-
-```powershell
 npm.cmd start
 ```
 
+Yoki **start.bat** faylini ikki marta bosing. Ustoz paneli: http://localhost:3000/admin
+
+- Bot Vercel'ga ulangan bo'lsa, kompyuterda bot **ishga tushmaydi** (aks holda Vercel'dagi bot uzilib qoladi) — panel esa o'sha baza bilan ishlayveradi.
+- Botni yana kompyuterga (ngrok) qaytarish: `npm.cmd run telegram:local`, keyin `npm.cmd start`.
+- Botni qaytadan Vercel'ga ulash: `npm.cmd run telegram:setup -- https://quiz-bot-black.vercel.app`
+
 > PowerShell'da oddiy `npm` Windows xavfsizlik sozlamasi tufayli ishlamaydi — shuning uchun `npm.cmd` / `npx.cmd` yoziladi.
-
-Shu bitta buyruq: serverni, botni va ngrok tunnelini ishga tushiradi, Telegram'dagi "📚 Test" menyu tugmasini avtomatik yangi manzilga ulaydi. To'xtatish: terminalda `Ctrl + C`.
-
-- Ustoz paneli: http://localhost:3000/admin (parol — `.env` dagi `ADMIN_PASSWORD`)
-- Bot: Telegram'da botga `/start` yuboring
-- Birinchi ochilishda ngrok "You are about to visit..." sahifasini ko'rsatishi mumkin — **Visit Site** ni bosing.
 
 ## Ustoz uchun
 
@@ -49,5 +62,9 @@ Shu bitta buyruq: serverni, botni va ngrok tunnelini ishga tushiradi, Telegram'd
 ## Qoidalar
 
 - Har bir savolga 15 soniya, vaqt tugasa — Pass.
-- To'g'ri javob — +5 token (faqat hadis testini birinchi ishlaganda; `.env` da `TOKENS_ONLY_FIRST_ATTEMPT=false` qilsangiz har safar beriladi).
+- To'g'ri javob — +5 token (faqat hadis testini birinchi ishlaganda; `TOKENS_ONLY_FIRST_ATTEMPT=false` qilinsa har safar beriladi).
 - Testni yarim yo'lda tashlab ketilsa, qolgan savollar Pass bo'lib saqlanadi.
+
+## Eslatma
+
+`prisma/seed-data.js` (savollar va to'g'ri javoblar) repo ochiq bo'lgani uchun GitHub'ga yuklanmagan — o'quvchilar javoblarni ko'rib qolmasin. Savollar bazada turadi va Ustoz panelidan boshqariladi.

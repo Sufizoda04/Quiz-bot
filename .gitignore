@@ -1,0 +1,11 @@
+node_modules/
+dist/
+public/
+.vercel/
+.env
+
+# Savollar va ularning to'g'ri javoblari — ochiq repoda o'quvchilar ko'rib qolmasin (ular bazada saqlanadi)
+prisma/seed-data.js
+
+.vercel
+.env*

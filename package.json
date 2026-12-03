@@ -1,0 +1,32 @@
+{
+  "name": "arbain-quiz-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arba'in Navaviya sharhi bo'yicha Telegram Mini App quiz + Ustoz Admin Panel",
+  "main": "src/index.js",
+  "scripts": {
+    "setup": "npm install && prisma generate && npm install --prefix miniapp && npm install --prefix admin",
+    "build": "npm run build --prefix miniapp && npm run build --prefix admin",
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "db:migrate": "prisma migrate dev --name init",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio",
+    "telegram:setup": "node scripts/setup-telegram.js",
+    "telegram:local": "node scripts/setup-telegram.js --delete",
+    "build:vercel": "node scripts/vercel-build.js"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "dependencies": {
+    "@ngrok/ngrok": "^1.8.1",
+    "@prisma/client": "^6.16.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "telegraf": "^4.16.3"
+  },
+  "devDependencies": {
+    "prisma": "^6.16.0"
+  }
+}

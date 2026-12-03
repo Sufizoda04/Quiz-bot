@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Student {
+  id           Int          @id @default(autoincrement())
+  telegramId   BigInt       @unique
+  firstName    String?
+  lastName     String?
+  username     String?
+  phone        String?
+  totalTokens  Int          @default(0)
+  totalCorrect Int          @default(0)
+  totalWrong   Int          @default(0)
+  totalPass    Int          @default(0)
+  attempts     Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  results      QuizResult[]
+  sessions     QuizSession[]
+}
+
+// Kitob bo'limi: har bir hadis alohida test. Ustoz ochmaguncha o'quvchilarga ko'rinmaydi.
+model Hadith {
+  id        Int          @id @default(autoincrement())
+  number    Int          @unique
+  title     String
+  isOpen    Boolean      @default(false)
+  openedAt  DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  questions Question[]
+  results   QuizResult[]
+  sessions  QuizSession[]
+}
+
+model Question {
+  id            Int      @id @default(autoincrement())
+  hadithId      Int
+  hadith        Hadith   @relation(fields: [hadithId], references: [id], onDelete: Cascade)
+  text          String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctAnswer String // "A" | "B" | "C" | "D"
+  timeLimit     Int      @default(15)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([hadithId])
+}
+
+model QuizResult {
+  id             Int      @id @default(autoincrement())
+  studentId      Int
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  hadithId       Int?
+  hadith         Hadith?  @relation(fields: [hadithId], references: [id], onDelete: SetNull)
+  hadithNumber   Int?
+  hadithTitle    String?
+  // [{ questionId, text, options:{A,B,C,D}, correctAnswer, selected, status: "correct"|"wrong"|"pass", timeSpent }]
+  answers        Json
+  correctCount   Int
+  wrongCount     Int
+  passCount      Int
+  tokensEarned   Int
+  totalQuestions Int
+  score          Int // foiz (0-100)
+  isFirstAttempt Boolean  @default(true)
+  sessionId      String?  @unique // qaysi test sessiyasidan (takroriy saqlashning oldini oladi)
+  completedAt    DateTime @default(now())
+
+  @@index([studentId])
+  @@index([hadithId])
+}
+
+// Ishlanayotgan test (Vercel serverless'da xotira saqlanmagani uchun bazada turadi).
+// Test yakunlangach natija QuizResult ga yoziladi va sessiya o'chiriladi.
+model QuizSession {
+  id             String   @id @default(uuid())
+  studentId      Int
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  hadithId       Int
+  hadith         Hadith   @relation(fields: [hadithId], references: [id], onDelete: Cascade)
+  questionIds    Int[]
+  currentIndex   Int      @default(0)
+  answers        Json     @default("[]")
+  shownAt        DateTime @default(now()) // joriy savol ko'rsatilgan vaqt (taymer uchun)
+  isFirstAttempt Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@index([studentId])
+  @@index([createdAt])
+}

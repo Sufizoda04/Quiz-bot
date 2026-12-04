@@ -2,12 +2,14 @@ const prisma = require('../database/connection');
 const config = require('../config/default');
 const Student = require('../models/Student');
 const Question = require('../models/Question');
+const Course = require('../models/Course');
 const QuizResult = require('../models/QuizResult');
+const Setting = require('../models/Setting');
 const botController = require('./botController');
 
 // Test sessiyalari bazada saqlanadi — Vercel serverless'da ham, lokal serverda ham bir xil ishlaydi.
 
-function publicStudent(s, rank) {
+function publicStudent(s, rank, extra = {}) {
   return {
     id: s.id,
     name: Student.displayName(s),
@@ -21,6 +23,7 @@ function publicStudent(s, rank) {
     totalPass: s.totalPass,
     attempts: s.attempts,
     rank,
+    ...extra,
   };
 }
 
@@ -61,8 +64,10 @@ function answerResponse(entry, session, position) {
 function resultPayload(result, student, rank) {
   return {
     resultId: result.id,
-    hadithNumber: result.hadithNumber,
-    hadithTitle: result.hadithTitle,
+    topicNumber: result.topicNumber,
+    topicTitle: result.topicTitle,
+    topicLabel: result.topicLabel,
+    courseTitle: result.courseTitle,
     correctCount: result.correctCount,
     wrongCount: result.wrongCount,
     passCount: result.passCount,
@@ -92,6 +97,24 @@ async function notifyStudent(student, payload) {
   }
 }
 
+// Ketma-ket necha kun test ishlagan (bugun yoki kecha bilan tugasa hisoblanadi)
+async function streakDays(studentId) {
+  const rows = await prisma.quizResult.findMany({
+    where: { studentId },
+    select: { completedAt: true },
+    orderBy: { completedAt: 'desc' },
+    take: 400,
+  });
+  const offset = config.timezoneOffsetHours * 3600 * 1000;
+  const day = (d) => Math.floor((new Date(d).getTime() + offset) / 86400000);
+  const days = [...new Set(rows.map((r) => day(r.completedAt)))];
+  const today = day(Date.now());
+  if (!days.length || (days[0] !== today && days[0] !== today - 1)) return 0;
+  let streak = 1;
+  for (let i = 1; i < days.length && days[i] === days[i - 1] - 1; i += 1) streak += 1;
+  return streak;
+}
+
 // Allaqachon saqlangan natija (takroriy "yakunlash" so'rovlari uchun)
 async function existingResult(sessionId, studentId) {
   const result = await QuizResult.findBySessionId(sessionId);
@@ -116,7 +139,7 @@ async function finalizeSession(session) {
     });
   }
 
-  const hadith = await prisma.hadith.findUnique({ where: { id: session.hadithId } });
+  const topic = await prisma.topic.findUnique({ where: { id: session.topicId }, include: { course: true } });
   const count = (status) => answers.filter((a) => a.status === status).length;
   const correctCount = count('correct');
   const wrongCount = count('wrong');
@@ -131,9 +154,11 @@ async function finalizeSession(session) {
       const result = await QuizResult.create(tx, {
         sessionId: session.id,
         studentId: session.studentId,
-        hadithId: session.hadithId,
-        hadithNumber: hadith ? hadith.number : null,
-        hadithTitle: hadith ? hadith.title : null,
+        topicId: session.topicId,
+        topicNumber: topic ? topic.number : null,
+        topicTitle: topic ? topic.title : null,
+        topicLabel: topic ? Course.topicLabel(topic, topic.course) : null,
+        courseTitle: topic ? topic.course.title : null,
         answers,
         correctCount,
         wrongCount,
@@ -176,48 +201,131 @@ async function finalizeStaleSessions() {
   }
 }
 
-// GET /api/me
+// GET /api/me — o'quvchi, kirish holati va sozlamalar
 async function me(req, res) {
-  const [fresh, rank] = await Promise.all([Student.findById(req.student.id), Student.getRank(req.student.id)]);
-  res.json({
-    student: publicStudent(fresh || req.student, rank),
+  const s = req.student;
+  const access = Student.accessState(s);
+  const payload = {
+    access,
     settings: {
-      bookTitle: config.bookTitle,
+      appName: config.appName,
       tokensPerCorrect: config.tokensPerCorrect,
       timeLimit: config.defaultTimeLimit,
       tokensOnlyFirstAttempt: config.tokensOnlyFirstAttempt,
     },
-  });
+  };
+  if (access.approved) {
+    const [fresh, rank, streak] = await Promise.all([
+      Student.findById(s.id),
+      Student.getRank(s.id),
+      streakDays(s.id),
+    ]);
+    payload.student = publicStudent(fresh || s, rank, { streak });
+  } else {
+    payload.student = { name: Student.displayName(s), firstName: s.firstName };
+  }
+  res.json(payload);
 }
 
-// GET /api/hadiths — barcha hadislar (yopiqlari qulf bilan) + o'quvchi progressi
-async function hadiths(req, res) {
-  const [list, progress] = await Promise.all([
-    Question.listHadiths(),
+// POST /api/auth/join { code } — kirish paroli
+async function join(req, res) {
+  const code = Setting.normalizeCode(req.body && req.body.code);
+  const correct = await Setting.getAccessCode();
+  const r = await Student.tryAccessCode(req.student, code, correct);
+  if (r.ok) return res.json({ ok: true });
+  if (r.blocked) {
+    return res.status(403).json({ error: 'Sizga kirish yopilgan. Ustozingizga murojaat qiling.', code: 'BLOCKED' });
+  }
+  if (r.lockedUntil) {
+    const minutes = Math.max(1, Math.ceil((new Date(r.lockedUntil) - Date.now()) / 60000));
+    return res.status(429).json({
+      error: `Juda ko'p xato urinish. ${minutes} daqiqadan keyin qayta urinib ko'ring.`,
+      lockedUntil: r.lockedUntil,
+    });
+  }
+  return res.status(400).json({ error: "Parol noto'g'ri", attemptsLeft: r.attemptsLeft });
+}
+
+// GET /api/courses — darsliklar va o'quvchi progressi
+async function courses(req, res) {
+  const [list, granted, progress] = await Promise.all([
+    Course.listCourses({ onlyActive: true }),
+    Course.grantedTopicIds(req.student.id),
     QuizResult.progressByStudent(req.student.id),
   ]);
   res.json({
-    hadiths: list.map((h) => ({
-      id: h.id,
-      number: h.number,
-      title: h.title,
-      isOpen: h.isOpen,
-      openedAt: h.openedAt,
-      questionCount: h._count.questions,
-      progress: progress[h.id] || null,
-    })),
+    courses: list.map((c) => {
+      const topics = c.topics.filter((t) => t._count.questions > 0);
+      const open = topics.filter((t) => t.openForAll || granted.has(t.id));
+      // Navbatdagi mavzu: ochiq, lekin hali ishlanmagan birinchi mavzu
+      const next = open.find((t) => !progress[t.id]);
+      return {
+        id: c.id,
+        title: c.title,
+        description: c.description,
+        emoji: c.emoji,
+        unitName: c.unitName,
+        topicCount: topics.length,
+        openCount: open.length,
+        doneCount: topics.filter((t) => progress[t.id]).length,
+        questionCount: topics.reduce((sum, t) => sum + t._count.questions, 0),
+        next: next
+          ? {
+              id: next.id,
+              number: next.number,
+              title: next.title,
+              label: Course.topicLabel(next, c),
+              questionCount: next._count.questions,
+            }
+          : null,
+      };
+    }),
   });
 }
 
-// POST /api/quiz/start { hadithId }
-async function start(req, res) {
-  const hadithId = Number(req.body && req.body.hadithId);
-  const hadith = hadithId ? await Question.findHadith(hadithId) : null;
-  if (!hadith) return res.status(404).json({ error: 'Hadis topilmadi' });
-  if (!hadith.isOpen) return res.status(403).json({ error: '🔒 Bu hadis testi hali ochilmagan' });
+// GET /api/courses/:id — darslik mavzulari (har bir o'quvchi uchun ochiq/yopiq)
+async function courseDetail(req, res) {
+  const course = await Course.findCourse(Number(req.params.id));
+  if (!course || !course.isActive) return res.status(404).json({ error: 'Darslik topilmadi' });
+  const [topics, granted, progress] = await Promise.all([
+    Course.listTopics(course.id),
+    Course.grantedTopicIds(req.student.id),
+    QuizResult.progressByStudent(req.student.id),
+  ]);
+  return res.json({
+    course: {
+      id: course.id,
+      title: course.title,
+      description: course.description,
+      emoji: course.emoji,
+      unitName: course.unitName,
+    },
+    topics: topics
+      .filter((t) => t._count.questions > 0)
+      .map((t) => ({
+        id: t.id,
+        number: t.number,
+        title: t.title,
+        label: Course.topicLabel(t, course),
+        questionCount: t._count.questions,
+        isOpen: t.openForAll || granted.has(t.id),
+        progress: progress[t.id] || null,
+      })),
+  });
+}
 
-  const questions = await Question.getQuizQuestions(hadith.id);
-  if (!questions.length) return res.status(404).json({ error: "Bu hadis uchun savollar hali qo'shilmagan" });
+// POST /api/quiz/start { topicId }
+async function start(req, res) {
+  const topicId = Number(req.body && req.body.topicId);
+  const topic = topicId ? await Course.findTopic(topicId) : null;
+  if (!topic || !topic.course.isActive) return res.status(404).json({ error: 'Mavzu topilmadi' });
+  if (!(await Course.hasAccess(req.student.id, topic))) {
+    return res.status(403).json({ error: '🔒 Bu mavzu sizga hali ochilmagan' });
+  }
+
+  const limit = await Setting.getQuestionsPerQuiz();
+  const questions = await Question.getQuizQuestions(topic.id, limit);
+  if (!questions.length) return res.status(404).json({ error: "Bu mavzu uchun savollar hali qo'shilmagan" });
 
   // Tugallanmay tashlab ketilgan oldingi test natija sifatida saqlanadi (qolgan savollar — pass)
   const unfinished = await QuizResult.findOpenSessions(req.student.id);
@@ -225,10 +333,10 @@ async function start(req, res) {
     await finalizeSession(old);
   }
 
-  const isFirstAttempt = !(await QuizResult.hasAttempt(req.student.id, hadith.id));
+  const isFirstAttempt = !(await QuizResult.hasAttempt(req.student.id, topic.id));
   const session = await QuizResult.createSession({
     studentId: req.student.id,
-    hadithId: hadith.id,
+    topicId: topic.id,
     questionIds: questions.map((q) => q.id),
     isFirstAttempt,
     shownAt: new Date(),
@@ -236,7 +344,8 @@ async function start(req, res) {
 
   return res.json({
     sessionId: session.id,
-    hadith: { id: hadith.id, number: hadith.number, title: hadith.title },
+    topic: { id: topic.id, number: topic.number, title: topic.title, label: Course.topicLabel(topic, topic.course) },
+    course: { id: topic.course.id, title: topic.course.title, emoji: topic.course.emoji },
     isFirstAttempt,
     tokensWillBeAwarded: awardsTokens(isFirstAttempt),
     tokensPerCorrect: config.tokensPerCorrect,
@@ -345,7 +454,9 @@ async function historyDetail(req, res) {
 
 module.exports = {
   me,
-  hadiths,
+  join,
+  courses,
+  courseDetail,
   start,
   answer,
   finish,

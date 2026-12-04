@@ -7,6 +7,7 @@ const isVercel = Boolean(process.env.VERCEL);
 const vercelHost = (process.env.VERCEL_PROJECT_PRODUCTION_URL || '').trim();
 
 module.exports = {
+  appName: "Ilm yo'li",
   port: Number(process.env.PORT) || 3000,
   botToken,
   isVercel,
@@ -26,13 +27,18 @@ module.exports = {
   devMode: process.env.DEV_MODE === 'true' && !isVercel,
   tokensOnlyFirstAttempt: process.env.TOKENS_ONLY_FIRST_ATTEMPT !== 'false',
 
-  bookTitle: "Arba'in Navaviya sharhi",
   tokensPerCorrect: 5,
   defaultTimeLimit: 15,
   // Javobdan keyin natija ko'rsatiladigan vaqt (ms) — Mini App ham shu qiymatdan foydalanadi
-  feedbackDelayMs: 1400,
+  feedbackDelayMs: 1500,
   // Tarmoq kechikishi uchun qo'shimcha soniyalar
   timeGraceSeconds: 3,
   // Tugallanmay tashlab ketilgan test shuncha vaqtdan keyin natija sifatida yopiladi
   sessionTtlMs: 30 * 60 * 1000,
+
+  // Kirish paroli: ketma-ket xato urinishlar soni va bloklanish vaqti
+  maxAccessAttempts: 5,
+  accessLockMinutes: 15,
+  // Kunlik ketma-ketlik (streak) uchun vaqt mintaqasi (Toshkent: UTC+5)
+  timezoneOffsetHours: 5,
 };

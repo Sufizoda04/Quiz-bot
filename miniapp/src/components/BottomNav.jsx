@@ -1,26 +1,27 @@
+import Icon from './Icon.jsx';
 import { haptic } from '../api.js';
 
 const TABS = [
-  { id: 'home', icon: '🏠', label: 'Bosh sahifa' },
-  { id: 'tests', icon: '📝', label: 'Testlar' },
-  { id: 'rating', icon: '🏆', label: 'Reyting' },
-  { id: 'profile', icon: '👤', label: 'Profil' },
+  { id: 'home', icon: 'home', label: 'Bosh sahifa' },
+  { id: 'courses', icon: 'book', label: 'Darslar' },
+  { id: 'rating', icon: 'trophy', label: 'Reyting' },
+  { id: 'profile', icon: 'user', label: 'Profil' },
 ];
 
 export default function BottomNav({ tab, onChange }) {
   return (
-    <nav className="bottom-nav">
+    <nav className="nav">
       {TABS.map((t) => (
         <button
           key={t.id}
-          className={tab === t.id ? 'nav-item active' : 'nav-item'}
+          className={tab === t.id ? 'nav-item on' : 'nav-item'}
           onClick={() => {
-            haptic('light');
+            haptic('select');
             onChange(t.id);
           }}
         >
-          <span className="nav-icon">{t.icon}</span>
-          <span className="nav-label">{t.label}</span>
+          <Icon name={t.icon} size={22} strokeWidth={tab === t.id ? 2.4 : 2} />
+          <span>{t.label}</span>
         </button>
       ))}
     </nav>

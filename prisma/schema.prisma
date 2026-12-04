@@ -9,41 +9,81 @@ datasource db {
 }
 
 model Student {
-  id           Int          @id @default(autoincrement())
-  telegramId   BigInt       @unique
-  firstName    String?
-  lastName     String?
-  username     String?
-  phone        String?
-  totalTokens  Int          @default(0)
-  totalCorrect Int          @default(0)
-  totalWrong   Int          @default(0)
-  totalPass    Int          @default(0)
-  attempts     Int           @default(0)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  results      QuizResult[]
-  sessions     QuizSession[]
+  id             Int           @id @default(autoincrement())
+  telegramId     BigInt        @unique
+  firstName      String?
+  lastName       String?
+  username       String?
+  phone          String?
+  totalTokens    Int           @default(0)
+  totalCorrect   Int           @default(0)
+  totalWrong     Int           @default(0)
+  totalPass      Int           @default(0)
+  attempts       Int           @default(0)
+  // Kirish paroli: o'quvchi parolni to'g'ri kiritgach (yoki ustoz tasdiqlagach) botdan foydalana oladi
+  isApproved     Boolean       @default(false)
+  approvedAt     DateTime?
+  isBlocked      Boolean       @default(false)
+  failedAttempts Int           @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  results        QuizResult[]
+  sessions       QuizSession[]
+  access         TopicAccess[]
 }
 
-// Kitob bo'limi: har bir hadis alohida test. Ustoz ochmaguncha o'quvchilarga ko'rinmaydi.
-model Hadith {
-  id        Int          @id @default(autoincrement())
-  number    Int          @unique
-  title     String
-  isOpen    Boolean      @default(false)
-  openedAt  DateTime?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-  questions Question[]
-  results   QuizResult[]
-  sessions  QuizSession[]
+// Darslik (kitob / kurs). Bot bir nechta darslik bilan ishlay oladi.
+model Course {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  emoji       String   @default("📖")
+  unitName    String   @default("mavzu") // mavzu birligi: "hadis", "dars", "bob"...
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true) // o'quvchilarga ko'rinadimi
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  topics      Topic[]
+}
+
+// Mavzu (dars). Bazada eski "Hadith" jadvali nomi bilan saqlanadi.
+model Topic {
+  id         Int           @id @default(autoincrement())
+  courseId   Int
+  course     Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  number     Int
+  title      String
+  openForAll Boolean       @default(false) @map("isOpen") // hammaga ochiq
+  openedAt   DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  questions  Question[]
+  results    QuizResult[]
+  sessions   QuizSession[]
+  access     TopicAccess[]
+
+  @@unique([courseId, number])
+  @@map("Hadith")
+}
+
+// Mavzuning alohida o'quvchiga ochilishi (ustoz har bir o'quvchiga alohida ruxsat beradi)
+model TopicAccess {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  topicId   Int
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  grantedAt DateTime @default(now())
+
+  @@unique([studentId, topicId])
+  @@index([topicId])
 }
 
 model Question {
   id            Int      @id @default(autoincrement())
-  hadithId      Int
-  hadith        Hadith   @relation(fields: [hadithId], references: [id], onDelete: Cascade)
+  topicId       Int      @map("hadithId")
+  topic         Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
   text          String
   optionA       String
   optionB       String
@@ -54,17 +94,19 @@ model Question {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@index([hadithId])
+  @@index([topicId])
 }
 
 model QuizResult {
   id             Int      @id @default(autoincrement())
   studentId      Int
   student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  hadithId       Int?
-  hadith         Hadith?  @relation(fields: [hadithId], references: [id], onDelete: SetNull)
-  hadithNumber   Int?
-  hadithTitle    String?
+  topicId        Int?     @map("hadithId")
+  topic          Topic?   @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  topicNumber    Int?     @map("hadithNumber")
+  topicTitle     String?  @map("hadithTitle")
+  topicLabel     String? // masalan "3-hadis" yoki "Muqaddima"
+  courseTitle    String?
   // [{ questionId, text, options:{A,B,C,D}, correctAnswer, selected, status: "correct"|"wrong"|"pass", timeSpent }]
   answers        Json
   correctCount   Int
@@ -78,7 +120,7 @@ model QuizResult {
   completedAt    DateTime @default(now())
 
   @@index([studentId])
-  @@index([hadithId])
+  @@index([topicId])
 }
 
 // Ishlanayotgan test (Vercel serverless'da xotira saqlanmagani uchun bazada turadi).
@@ -87,8 +129,8 @@ model QuizSession {
   id             String   @id @default(uuid())
   studentId      Int
   student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  hadithId       Int
-  hadith         Hadith   @relation(fields: [hadithId], references: [id], onDelete: Cascade)
+  topicId        Int      @map("hadithId")
+  topic          Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
   questionIds    Int[]
   currentIndex   Int      @default(0)
   answers        Json     @default("[]")
@@ -98,4 +140,11 @@ model QuizSession {
 
   @@index([studentId])
   @@index([createdAt])
+}
+
+// Ilova sozlamalari (kirish paroli, testdagi savollar soni...)
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

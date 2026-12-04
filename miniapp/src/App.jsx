@@ -1,75 +1,110 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, isOnboarded, setOnboarded } from './api.js';
+import { api, haptic, isOnboarded, setOnboarded, tg } from './api.js';
+import Gate from './components/Gate.jsx';
 import Onboarding from './components/Onboarding.jsx';
 import Home from './components/Home.jsx';
-import Tests from './components/Tests.jsx';
+import Courses from './components/Courses.jsx';
+import CourseView from './components/CourseView.jsx';
 import Leaderboard from './components/Leaderboard.jsx';
 import Profile from './components/Profile.jsx';
 import Quiz from './components/Quiz.jsx';
 import Result from './components/Result.jsx';
 import BottomNav from './components/BottomNav.jsx';
+import Icon from './components/Icon.jsx';
 
 export default function App() {
-  const [stage, setStage] = useState('loading'); // loading | error | onboarding | main | quiz | result
+  const [stage, setStage] = useState('loading'); // loading | error | gate | onboarding | main | quiz | result
   const [error, setError] = useState('');
   const [tab, setTab] = useState('home');
+  const [courseId, setCourseId] = useState(null);
   const [me, setMe] = useState(null);
-  const [hadiths, setHadiths] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [board, setBoard] = useState(null);
   const [session, setSession] = useState(null);
   const [result, setResult] = useState(null);
   const [starting, setStarting] = useState(false);
   const [toast, setToast] = useState('');
+  const [viewKey, setViewKey] = useState(0);
   const toastTimer = useRef(null);
 
   const showToast = useCallback((text) => {
     setToast(text);
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(''), 2600);
+    toastTimer.current = setTimeout(() => setToast(''), 2800);
   }, []);
 
-  const refresh = useCallback(async () => {
-    const [m, h, l] = await Promise.all([api('/me'), api('/hadiths'), api('/leaderboard')]);
-    setMe(m);
-    setHadiths(h.hadiths);
+  const loadData = useCallback(async () => {
+    const [c, l] = await Promise.all([api('/courses'), api('/leaderboard')]);
+    setCourses(c.courses);
     setBoard(l);
   }, []);
 
-  const load = useCallback(async () => {
+  const refresh = useCallback(async () => {
+    const m = await api('/me');
+    setMe(m);
+    if (m.access.approved) await loadData();
+    return m;
+  }, [loadData]);
+
+  const boot = useCallback(async () => {
     setStage('loading');
     try {
-      await refresh();
+      const m = await refresh();
+      if (!m.access.approved) {
+        setStage('gate');
+        return;
+      }
       setStage((await isOnboarded()) ? 'main' : 'onboarding');
     } catch (e) {
+      if (e.code === 'NOT_APPROVED' || e.code === 'BLOCKED') {
+        setStage('gate');
+        return;
+      }
       setError(e.message);
       setStage('error');
     }
   }, [refresh]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    boot();
+  }, [boot]);
+
+  // Telegram'ning "Orqaga" tugmasi darslik ichida ishlaydi
+  useEffect(() => {
+    const back = tg?.BackButton;
+    if (!back) return undefined;
+    const handler = () => setCourseId(null);
+    if (stage === 'main' && courseId) {
+      back.show();
+      back.onClick(handler);
+    } else {
+      back.hide();
+    }
+    return () => back.offClick(handler);
+  }, [stage, courseId]);
 
   const changeTab = (t) => {
+    setCourseId(null);
     setTab(t);
     window.scrollTo(0, 0);
     refresh().catch(() => {});
   };
 
-  const startQuiz = async (hadith) => {
-    if (!hadith) return;
-    if (!hadith.isOpen) {
-      showToast('🔒 Bu hadis testi hali ochilmagan');
-      return;
-    }
+  const openCourse = (id) => {
+    setCourseId(id);
+    window.scrollTo(0, 0);
+  };
+
+  const startQuiz = async (topicId) => {
     if (starting) return;
     setStarting(true);
     try {
-      const s = await api('/quiz/start', { method: 'POST', body: { hadithId: hadith.id } });
+      const s = await api('/quiz/start', { method: 'POST', body: { topicId } });
       setSession(s);
       setStage('quiz');
       window.scrollTo(0, 0);
     } catch (e) {
+      haptic('error');
       showToast(e.message);
     } finally {
       setStarting(false);
@@ -77,24 +112,30 @@ export default function App() {
   };
 
   const onQuizFinish = (r) => {
-    setResult(r);
+    setResult({ ...r, topicId: session.topic.id, courseId: session.course.id });
     setSession(null);
     setStage('result');
+    setViewKey((k) => k + 1);
     refresh().catch(() => {});
   };
 
-  const backToMain = (t = 'home') => {
+  const backToMain = ({ tab: nextTab, course } = {}) => {
+    const fromCourse = result && result.courseId;
     setResult(null);
-    setTab(t);
+    if (course && fromCourse) setCourseId(fromCourse);
+    else setCourseId(null);
+    if (nextTab) setTab(nextTab);
     setStage('main');
     window.scrollTo(0, 0);
   };
 
   if (stage === 'loading') {
     return (
-      <div className="center-screen">
+      <div className="center-screen splash">
+        <div className="splash-mark">
+          <Icon name="book" size={30} strokeWidth={2.2} />
+        </div>
         <div className="spinner" />
-        <p className="muted">Yuklanmoqda...</p>
       </div>
     );
   }
@@ -103,10 +144,16 @@ export default function App() {
     return (
       <div className="center-screen">
         <div className="big-emoji">⚠️</div>
-        <p>{error}</p>
-        <button className="btn btn-primary" onClick={load}>Qayta urinish</button>
+        <p className="center">{error}</p>
+        <button className="btn btn-primary" onClick={boot}>
+          Qayta urinish
+        </button>
       </div>
     );
+  }
+
+  if (stage === 'gate') {
+    return <Gate access={me && me.access} name={me && me.student && me.student.firstName} onJoined={boot} />;
   }
 
   if (stage === 'onboarding') {
@@ -129,28 +176,37 @@ export default function App() {
     return (
       <Result
         result={result}
-        onHome={() => backToMain('home')}
-        onRating={() => backToMain('rating')}
-        onRetry={() => {
-          const h = hadiths.find((x) => x.number === result.hadithNumber);
-          if (h) startQuiz(h);
-          else backToMain('tests');
-        }}
+        onHome={() => backToMain({ tab: 'home' })}
+        onRating={() => backToMain({ tab: 'rating' })}
+        onCourse={courseId ? () => backToMain({ course: true }) : null}
+        onRetry={() => startQuiz(result.topicId)}
       />
     );
   }
 
   return (
     <div className="app">
-      <main className="page">
-        {tab === 'home' && (
-          <Home me={me} hadiths={hadiths} board={board} onStart={startQuiz} onTab={changeTab} showToast={showToast} />
-        )}
-        {tab === 'tests' && <Tests hadiths={hadiths} settings={me.settings} onStart={startQuiz} />}
-        {tab === 'rating' && <Leaderboard board={board} />}
-        {tab === 'profile' && <Profile me={me} hadiths={hadiths} onStart={startQuiz} onTab={changeTab} />}
-      </main>
-      <BottomNav tab={tab} onChange={changeTab} />
+      {courseId ? (
+        <CourseView
+          key={`${courseId}-${viewKey}`}
+          courseId={courseId}
+          settings={me.settings}
+          onBack={() => setCourseId(null)}
+          onStart={startQuiz}
+        />
+      ) : (
+        <main className={tab === 'home' || tab === 'profile' ? 'page' : 'page pt'}>
+          {tab === 'home' && (
+            <Home me={me} courses={courses} board={board} onStart={startQuiz} onOpenCourse={openCourse} onTab={changeTab} />
+          )}
+          {tab === 'courses' && <Courses courses={courses} onOpenCourse={openCourse} />}
+          {tab === 'rating' && <Leaderboard board={board} />}
+          {tab === 'profile' && (
+            <Profile me={me} courses={courses} onOpenCourse={openCourse} onStartTopic={startQuiz} />
+          )}
+        </main>
+      )}
+      {!courseId && <BottomNav tab={tab} onChange={changeTab} />}
       {starting && (
         <div className="overlay">
           <div className="spinner" />

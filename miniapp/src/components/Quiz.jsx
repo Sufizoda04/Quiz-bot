@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, haptic, hadithLabel, tg } from '../api.js';
+import Icon from './Icon.jsx';
+import Ring from './Ring.jsx';
+import { api, haptic, tg } from '../api.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const RADIUS = 26;
-const CIRC = 2 * Math.PI * RADIUS;
 
 export default function Quiz({ session, onFinish }) {
-  const { questions, feedbackDelayMs, tokensWillBeAwarded, tokensPerCorrect, hadith } = session;
+  const { questions, feedbackDelayMs, tokensWillBeAwarded, tokensPerCorrect, topic, course } = session;
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const [statuses, setStatuses] = useState([]);
   const [remaining, setRemaining] = useState(questions[0].timeLimit);
   const [earned, setEarned] = useState(0);
+  const [burst, setBurst] = useState(0);
   const [error, setError] = useState('');
   const [finishing, setFinishing] = useState(false);
 
@@ -58,9 +60,17 @@ export default function Quiz({ session, onFinish }) {
         body: { sessionId: session.sessionId, questionId: q.id, answer },
       });
       setFeedback(r);
+      setStatuses((prev) => {
+        const copy = [...prev];
+        copy[index] = r.status;
+        return copy;
+      });
       if (r.status === 'correct') {
         haptic('success');
-        setEarned((e) => e + r.tokens);
+        if (r.tokens) {
+          setEarned((e) => e + r.tokens);
+          setBurst((b) => b + 1);
+        }
       } else if (r.status === 'wrong') haptic('error');
       else haptic('warning');
 
@@ -104,14 +114,18 @@ export default function Quiz({ session, onFinish }) {
   }, [index]);
 
   const seconds = Math.ceil(remaining);
-  const danger = seconds <= 5;
-  const progress = remaining / q.timeLimit;
+  const timerColor = seconds <= 5 ? 'var(--bad)' : seconds <= 8 ? 'var(--gold)' : 'var(--brand)';
 
   const optionClass = (letter) => {
     if (!feedback) return selected === letter ? 'option chosen' : 'option';
     if (letter === feedback.correctAnswer) return 'option correct';
     if (letter === selected && feedback.status === 'wrong') return 'option wrong';
     return 'option faded';
+  };
+
+  const segClass = (i) => {
+    if (statuses[i]) return statuses[i];
+    return i === index ? 'current' : '';
   };
 
   if (finishing && !error) {
@@ -125,35 +139,51 @@ export default function Quiz({ session, onFinish }) {
 
   return (
     <div className="quiz">
-      <div className="quiz-top">
-        <span className="muted small">{hadithLabel(hadith.number)}</span>
-        <span className="token-badge small-badge">🪙 +{earned}</span>
-      </div>
-      <div className="progress">
-        <div className="progress-bar" style={{ width: `${(index / questions.length) * 100}%` }} />
-      </div>
-      <div className="quiz-meta">
-        <span className="muted">
-          Savol <b>{index + 1}</b> / {questions.length}
-        </span>
-        <div className={danger ? 'timer danger' : 'timer'}>
-          <svg viewBox="0 0 64 64">
-            <circle cx="32" cy="32" r={RADIUS} className="timer-bg" />
-            <circle
-              cx="32"
-              cy="32"
-              r={RADIUS}
-              className="timer-fg"
-              strokeDasharray={CIRC}
-              strokeDashoffset={CIRC * (1 - (feedback ? 0 : progress))}
-            />
-          </svg>
-          <span>{feedback ? '•' : seconds}</span>
+      <header className="quiz-head">
+        <div className="grow">
+          <p className="xs muted ellipsis">
+            {course.emoji} {course.title}
+          </p>
+          <h3 className="ellipsis">
+            {topic.label}: {topic.title}
+          </h3>
         </div>
+        <div className={burst ? 'coin-pill light bump' : 'coin-pill light'} key={burst}>
+          <span className="coin">★</span>
+          <b className="num">+{earned}</b>
+        </div>
+      </header>
+
+      <div className="segments">
+        {questions.map((item, i) => (
+          <i key={item.id} className={segClass(i)} />
+        ))}
       </div>
 
-      <div className="question-card" key={q.id}>
-        <p className="question-text">{q.text}</p>
+      <div className="q-meta">
+        <span className="q-count">
+          Savol <b className="num">{index + 1}</b> <span className="muted">/ {questions.length}</span>
+        </span>
+        <Ring
+          value={feedback ? 1 : remaining / q.timeLimit}
+          size={60}
+          stroke={6}
+          color={feedback ? 'var(--line-strong)' : timerColor}
+          className={!feedback && seconds <= 5 ? 'danger' : ''}
+        >
+          {feedback ? (
+            <Icon name={feedback.status === 'correct' ? 'check' : feedback.status === 'wrong' ? 'x' : 'clock'} size={22} strokeWidth={2.6} />
+          ) : (
+            <b className="num timer-num" style={{ color: timerColor }}>
+              {seconds}
+            </b>
+          )}
+        </Ring>
+      </div>
+
+      <div className="q-card" key={q.id}>
+        <div className="pattern pattern-brand" />
+        <p className="q-text">{q.text}</p>
       </div>
 
       <div className="options">
@@ -167,35 +197,43 @@ export default function Quiz({ session, onFinish }) {
               submit(letter);
             }}
           >
-            <span className="option-letter">{letter}</span>
-            <span className="option-text">{q.options[letter]}</span>
+            <span className="opt-letter">{letter}</span>
+            <span className="opt-text">{q.options[letter]}</span>
+            {feedback && letter === feedback.correctAnswer && (
+              <Icon name="check" size={20} strokeWidth={3} className="opt-icon" />
+            )}
+            {feedback && letter === selected && feedback.status === 'wrong' && (
+              <Icon name="x" size={20} strokeWidth={3} className="opt-icon" />
+            )}
           </button>
         ))}
       </div>
 
-      <div className="feedback-area">
+      <div className="fb-area">
         {feedback?.status === 'correct' && (
-          <div className="feedback ok">
-            {feedback.tokens > 0 ? `🎉 +${feedback.tokens} Token!` : "✅ To'g'ri!"}
-          </div>
+          <div className="fb correct">{feedback.tokens > 0 ? `🎉 To'g'ri! +${feedback.tokens} token` : "✅ To'g'ri javob!"}</div>
         )}
-        {feedback?.status === 'wrong' && <div className="feedback bad">❌ Xato javob</div>}
-        {feedback?.status === 'pass' && <div className="feedback pass">⏰ Vaqt tugadi — Pass!</div>}
-        {!feedback && !tokensWillBeAwarded && (
-          <p className="muted small center">Qayta ishlash — bu safar token berilmaydi</p>
-        )}
-        {!feedback && tokensWillBeAwarded && (
-          <p className="muted small center">Har bir to'g'ri javob +{tokensPerCorrect} token</p>
+        {feedback?.status === 'wrong' && <div className="fb wrong">❌ Xato javob</div>}
+        {feedback?.status === 'pass' && <div className="fb pass">⏰ Vaqt tugadi — Pass!</div>}
+        {!feedback && (
+          <p className="muted xs center">
+            {tokensWillBeAwarded
+              ? `Har bir to'g'ri javob +${tokensPerCorrect} token`
+              : 'Qayta ishlash — bu safar token berilmaydi'}
+          </p>
         )}
       </div>
+
+      {burst > 0 && feedback?.status === 'correct' && (
+        <span key={`b${burst}`} className="float-plus">
+          +{tokensPerCorrect}
+        </span>
+      )}
 
       {error && (
         <div className="error-box">
           <p>{error}</p>
-          <button
-            className="btn btn-primary"
-            onClick={() => (feedback?.isLast ? finish() : send(pendingRef.current))}
-          >
+          <button className="btn btn-primary" onClick={() => (feedback?.isLast ? finish() : send(pendingRef.current))}>
             Qayta urinish
           </button>
         </div>

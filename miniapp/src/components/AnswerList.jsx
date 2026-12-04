@@ -1,7 +1,9 @@
+import Icon from './Icon.jsx';
+
 const STATUS = {
-  correct: { icon: '✅', label: "To'g'ri" },
-  wrong: { icon: '❌', label: 'Xato' },
-  pass: { icon: '⏭', label: 'Pass' },
+  correct: { icon: 'check', label: "To'g'ri" },
+  wrong: { icon: 'x', label: 'Xato' },
+  pass: { icon: 'clock', label: 'Pass' },
 };
 
 export default function AnswerList({ answers = [] }) {
@@ -9,18 +11,21 @@ export default function AnswerList({ answers = [] }) {
     <div className="answers">
       {answers.map((a, i) => (
         <div key={i} className={`answer ${a.status}`}>
-          <p className="answer-q">
-            {i + 1}. {a.text}
-          </p>
-          <p className="small">
-            {STATUS[a.status].icon} {STATUS[a.status].label}
-            {a.selected && a.status === 'wrong' && <> · Siz: {a.selected}) {a.options[a.selected]}</>}
-          </p>
-          {a.status !== 'correct' && (
-            <p className="small muted">
-              To'g'ri javob: {a.correctAnswer}) {a.options[a.correctAnswer]}
+          <div className="answer-head">
+            <span className="answer-no">{i + 1}</span>
+            <span className="answer-badge">
+              <Icon name={STATUS[a.status].icon} size={14} strokeWidth={2.6} /> {STATUS[a.status].label}
+            </span>
+          </div>
+          <p className="answer-q">{a.text}</p>
+          {a.selected && a.status === 'wrong' && (
+            <p className="answer-line bad-line">
+              Siz: <b>{a.selected})</b> {a.options[a.selected]}
             </p>
           )}
+          <p className="answer-line ok-line">
+            To'g'ri javob: <b>{a.correctAnswer})</b> {a.options[a.correctAnswer]}
+          </p>
         </div>
       ))}
     </div>

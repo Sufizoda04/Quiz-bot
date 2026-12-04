@@ -15,84 +15,104 @@ function options(q) {
   return { A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD };
 }
 
-// ---------- Hadislar (bo'limlar) ----------
-
-async function listHadiths({ onlyOpen = false } = {}) {
-  return prisma.hadith.findMany({
-    where: onlyOpen ? { isOpen: true } : undefined,
-    orderBy: { number: 'asc' },
-    include: { _count: { select: { questions: true, results: true } } },
-  });
-}
-
-async function findHadith(id) {
-  return prisma.hadith.findUnique({ where: { id } });
-}
-
-async function createHadith(data) {
-  return prisma.hadith.create({ data });
-}
-
-async function updateHadith(id, data) {
-  return prisma.hadith.update({ where: { id }, data });
-}
-
-async function setHadithOpen(id, isOpen) {
-  return prisma.hadith.update({
-    where: { id },
-    data: { isOpen, openedAt: isOpen ? new Date() : null },
-  });
-}
-
-async function deleteHadith(id) {
-  return prisma.hadith.delete({ where: { id } });
-}
-
-// ---------- Savollar ----------
-
-async function findAll({ hadithId } = {}) {
+function findAll({ topicId, courseId } = {}) {
+  let where;
+  if (topicId) where = { topicId };
+  else if (courseId) where = { topic: { courseId } };
   return prisma.question.findMany({
-    where: hadithId ? { hadithId } : undefined,
-    orderBy: [{ hadith: { number: 'asc' } }, { id: 'asc' }],
-    include: { hadith: { select: { id: true, number: true, title: true } } },
+    where,
+    orderBy: [{ topic: { number: 'asc' } }, { id: 'asc' }],
+    include: { topic: { select: { id: true, number: true, title: true, courseId: true } } },
   });
 }
 
-async function findById(id) {
+function findById(id) {
   return prisma.question.findUnique({ where: { id } });
 }
 
-async function create(data) {
+function create(data) {
   return prisma.question.create({ data });
 }
 
-async function update(id, data) {
+function createMany(rows) {
+  return prisma.question.createMany({ data: rows });
+}
+
+function update(id, data) {
   return prisma.question.update({ where: { id }, data });
 }
 
-async function remove(id) {
+function remove(id) {
   return prisma.question.delete({ where: { id } });
 }
 
-// Hadis testining barcha savollari, aralash tartibda
-async function getQuizQuestions(hadithId) {
-  const list = await prisma.question.findMany({ where: { hadithId } });
-  return shuffle(list);
+// Test uchun savollar: aralash tartibda, kerak bo'lsa ma'lum soni (0 — hammasi)
+async function getQuizQuestions(topicId, limit = 0) {
+  const list = shuffle(await prisma.question.findMany({ where: { topicId } }));
+  return limit > 0 ? list.slice(0, limit) : list;
+}
+
+// Ko'plab savollarni matndan o'qish (Aiken formati):
+//   Savol matni?
+//   A) variant
+//   B) variant
+//   C) variant
+//   D) variant
+//   JAVOB: B
+// Savollar orasida bo'sh qator bo'ladi. To'g'ri variant oldiga * qo'yish ham mumkin: *B) variant
+function parseBulk(text) {
+  const blocks = String(text || '')
+    .replace(/\r/g, '')
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+  const questions = [];
+  const errors = [];
+
+  blocks.forEach((block, index) => {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    const textLines = [];
+    const opts = {};
+    let answer = null;
+    lines.forEach((line) => {
+      const opt = line.match(/^(\*?)\s*([A-Da-d])\s*[).:-]\s*(.+)$/);
+      const ans = line.match(/^(javob|answer|to'g'ri javob)\s*[:=-]\s*([A-Da-d])\b/i);
+      if (ans) answer = ans[2].toUpperCase();
+      else if (opt && textLines.length) {
+        const letter = opt[2].toUpperCase();
+        opts[letter] = opt[3].trim();
+        if (opt[1]) answer = letter;
+      } else if (!Object.keys(opts).length) textLines.push(line);
+    });
+    const qText = textLines.join(' ').replace(/^\d+[).]\s*/, '').trim();
+    const missing = LETTERS.filter((l) => !opts[l]);
+    if (!qText) errors.push(`${index + 1}-savol: savol matni topilmadi`);
+    else if (missing.length) errors.push(`${index + 1}-savol: ${missing.join(', ')} variant(lar) yetishmaydi`);
+    else if (!answer) errors.push(`${index + 1}-savol: to'g'ri javob ko'rsatilmagan (JAVOB: A)`);
+    else {
+      questions.push({
+        text: qText,
+        optionA: opts.A,
+        optionB: opts.B,
+        optionC: opts.C,
+        optionD: opts.D,
+        correctAnswer: answer,
+      });
+    }
+  });
+  return { questions, errors };
 }
 
 module.exports = {
   LETTERS,
+  shuffle,
   options,
-  listHadiths,
-  findHadith,
-  createHadith,
-  updateHadith,
-  setHadithOpen,
-  deleteHadith,
   findAll,
   findById,
   create,
+  createMany,
   update,
   remove,
   getQuizQuestions,
+  parseBulk,
 };

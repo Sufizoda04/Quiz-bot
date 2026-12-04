@@ -1,73 +1,185 @@
 import { useState } from 'react';
 import usePoll from '../usePoll.js';
+import Icon from '../components/Icon.jsx';
 import ResultModal from '../components/ResultModal.jsx';
-import { api, formatDate, hadithLabel } from '../api.js';
+import { api, formatDate, go, resultLabel, initials } from '../api.js';
 
-export default function Dashboard({ onOpenStudent, onGo }) {
-  const { data, error } = usePoll(async () => {
+export default function Dashboard() {
+  const { data, error, reload } = usePoll(async () => {
     const [stats, results, students] = await Promise.all([api('/stats'), api('/results'), api('/students')]);
-    return { stats, results: results.results.slice(0, 10), top: students.students.filter((s) => s.rank).slice(0, 5) };
+    return {
+      stats,
+      results: results.results.slice(0, 8),
+      top: students.students.filter((s) => s.rank).slice(0, 5),
+      pending: students.students.filter((s) => s.status === 'pending').slice(0, 6),
+    };
   });
   const [resultId, setResultId] = useState(null);
+  const [busy, setBusy] = useState(null);
+
+  const approve = async (id) => {
+    setBusy(id);
+    try {
+      await api(`/students/${id}`, { method: 'PATCH', body: { isApproved: true } });
+      await reload();
+    } finally {
+      setBusy(null);
+    }
+  };
 
   if (error) return <p className="error-text">{error}</p>;
   if (!data) return <div className="spinner" />;
-  const { stats, results, top } = data;
+  const { stats, results, top, pending } = data;
 
   return (
     <>
       <div className="page-head">
-        <h2>Bosh panel</h2>
-        <span className="muted small">Har 15 soniyada avtomatik yangilanadi</span>
+        <div>
+          <h1>Assalomu alaykum, ustoz 👋</h1>
+          <p className="muted">Ma'lumotlar har 15 soniyada avtomatik yangilanadi</p>
+        </div>
       </div>
 
       <div className="stat-cards">
-        <div className="stat-card"><span>👥 O'quvchilar</span><b>{stats.students}</b><small>{stats.activeStudents} tasi test ishlagan</small></div>
-        <div className="stat-card"><span>📋 Natijalar</span><b>{stats.results}</b><small>jami urinishlar</small></div>
-        <div className="stat-card clickable" onClick={() => onGo('hadiths')}><span>🔓 Ochiq hadislar</span><b>{stats.openHadiths} / {stats.hadiths}</b><small>ochish uchun bosing</small></div>
-        <div className="stat-card"><span>❓ Savollar</span><b>{stats.questions}</b><small>bazadagi savollar</small></div>
-        <div className="stat-card"><span>🪙 Tokenlar</span><b>{stats.totalTokens}</b><small>jami tarqatilgan</small></div>
+        <div className="stat-card clickable" onClick={() => go('students')}>
+          <span className="stat-icon brand">
+            <Icon name="users" />
+          </span>
+          <div>
+            <b>{stats.active}</b>
+            <span>Faol o'quvchi</span>
+            {stats.pending > 0 && <small className="warn-text">{stats.pending} ta parol kiritmagan</small>}
+          </div>
+        </div>
+        <div className="stat-card clickable" onClick={() => go('results')}>
+          <span className="stat-icon blue">
+            <Icon name="chart" />
+          </span>
+          <div>
+            <b>{stats.results}</b>
+            <span>Test natijasi</span>
+          </div>
+        </div>
+        <div className="stat-card clickable" onClick={() => go('courses')}>
+          <span className="stat-icon gold">
+            <Icon name="book" />
+          </span>
+          <div>
+            <b>{stats.courses}</b>
+            <span>Darslik · {stats.topics} mavzu</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <span className="stat-icon violet">
+            <Icon name="list" />
+          </span>
+          <div>
+            <b>{stats.questions}</b>
+            <span>Savol</span>
+          </div>
+        </div>
+        <div className="stat-card">
+          <span className="stat-icon gold">
+            <Icon name="star" />
+          </span>
+          <div>
+            <b>{stats.totalTokens}</b>
+            <span>Tarqatilgan token</span>
+          </div>
+        </div>
       </div>
+
+      {pending.length > 0 && (
+        <section className="panel">
+          <div className="panel-head">
+            <h3>Parol kiritmagan o'quvchilar</h3>
+            <p className="muted small">Botga kirgan, lekin parolni kiritmagan. Tanisangiz, qo'lda tasdiqlashingiz mumkin.</p>
+          </div>
+          <div className="pending-list">
+            {pending.map((s) => (
+              <div key={s.id} className="pending-row">
+                <span className="avatar">{initials(s.name)}</span>
+                <div className="grow">
+                  <b>{s.name}</b>
+                  <p className="muted xs">{s.username ? `@${s.username}` : `ID: ${s.telegramId}`}</p>
+                </div>
+                <button className="btn btn-sm btn-primary" disabled={busy === s.id} onClick={() => approve(s.id)}>
+                  <Icon name="check" size={15} /> Tasdiqlash
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="two-cols">
         <section className="panel">
-          <h3>So'nggi natijalar</h3>
-          <table className="table">
-            <thead>
-              <tr><th>O'quvchi</th><th>Test</th><th>✅</th><th>❌</th><th>⏭</th><th>🪙</th><th>Sana</th></tr>
-            </thead>
-            <tbody>
-              {results.map((r) => (
-                <tr key={r.id} className="clickable" onClick={() => setResultId(r.id)}>
-                  <td><b>{r.studentName}</b></td>
-                  <td>{hadithLabel(r.hadithNumber)}</td>
-                  <td>{r.correctCount}</td>
-                  <td>{r.wrongCount}</td>
-                  <td>{r.passCount}</td>
-                  <td>+{r.tokensEarned}</td>
-                  <td className="nowrap muted">{formatDate(r.completedAt)}</td>
+          <div className="panel-head row">
+            <h3>So'nggi natijalar</h3>
+            <button className="link" onClick={() => go('results')}>
+              Barchasi →
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>O'quvchi</th>
+                  <th>Mavzu</th>
+                  <th>Natija</th>
+                  <th>Token</th>
+                  <th>Sana</th>
                 </tr>
-              ))}
-              {!results.length && <tr><td colSpan={7} className="muted center">Hali natijalar yo'q</td></tr>}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {results.map((r) => (
+                  <tr key={r.id} className="clickable" onClick={() => setResultId(r.id)}>
+                    <td>
+                      <b>{r.studentName}</b>
+                    </td>
+                    <td>
+                      <span className="ellipsis-cell">
+                        {resultLabel(r)}: {r.topicTitle}
+                      </span>
+                      <span className="muted xs">{r.courseTitle}</span>
+                    </td>
+                    <td>
+                      <span className={`score ${r.score >= 70 ? 'ok' : r.score >= 40 ? 'mid' : 'bad'}`}>{r.score}%</span>
+                    </td>
+                    <td className="gold-text">+{r.tokensEarned}</td>
+                    <td className="nowrap muted">{formatDate(r.completedAt)}</td>
+                  </tr>
+                ))}
+                {!results.length && (
+                  <tr>
+                    <td colSpan={5} className="muted center">
+                      Hali natijalar yo'q
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="panel">
-          <h3>🏆 Top-5 reyting</h3>
-          <table className="table">
-            <thead><tr><th>#</th><th>O'quvchi</th><th>🪙</th></tr></thead>
-            <tbody>
-              {top.map((s) => (
-                <tr key={s.id} className="clickable" onClick={() => onOpenStudent(s.id)}>
-                  <td>{s.rank}</td>
-                  <td>{s.name}</td>
-                  <td><b>{s.totalTokens}</b></td>
-                </tr>
-              ))}
-              {!top.length && <tr><td colSpan={3} className="muted center">Bo'sh</td></tr>}
-            </tbody>
-          </table>
+          <div className="panel-head row">
+            <h3>🏆 Top-5</h3>
+            <button className="link" onClick={() => go('students')}>
+              Barchasi →
+            </button>
+          </div>
+          <div className="top-list">
+            {top.map((s) => (
+              <button key={s.id} className="top-row" onClick={() => go('students', s.id)}>
+                <span className={`medal m${s.rank}`}>{s.rank}</span>
+                <span className="avatar sm">{initials(s.name)}</span>
+                <span className="grow ellipsis">{s.name}</span>
+                <b className="gold-text">{s.totalTokens}</b>
+              </button>
+            ))}
+            {!top.length && <p className="muted small">Hali hech kim test ishlamagan</p>}
+          </div>
         </section>
       </div>
 

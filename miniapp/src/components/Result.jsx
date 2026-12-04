@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react';
-import { hadithLabel, tg } from '../api.js';
+import Icon from './Icon.jsx';
+import Ring from './Ring.jsx';
+import Sheet from './Sheet.jsx';
+import Confetti from './Confetti.jsx';
+import AnswerList from './AnswerList.jsx';
+import { api, resultLabel, tg } from '../api.js';
+import { useCountUp } from '../levels.js';
 
-const AUTO_CLOSE_SEC = 8;
+const AUTO_CLOSE_SEC = 12;
 
-export default function Result({ result: r, onHome, onRating, onRetry }) {
+export default function Result({ result: r, onHome, onRating, onRetry, onCourse }) {
   const inTelegram = Boolean(tg?.initData);
   const [left, setLeft] = useState(inTelegram ? AUTO_CLOSE_SEC : null);
+  const [answers, setAnswers] = useState(null);
+  const [loadingAnswers, setLoadingAnswers] = useState(false);
+  const score = useCountUp(r.score, 1100);
+  const great = r.score >= 70;
 
   useEffect(() => {
     if (left === null) return undefined;
@@ -19,64 +29,105 @@ export default function Result({ result: r, onHome, onRating, onRetry }) {
 
   const stay = (fn) => () => {
     setLeft(null);
-    fn();
+    if (fn) fn();
   };
 
-  const emoji = r.score >= 80 ? '🏆' : r.score >= 50 ? '👏' : '📖';
+  const showAnswers = async () => {
+    setLeft(null);
+    setLoadingAnswers(true);
+    try {
+      const d = await api(`/history/${r.resultId}`);
+      setAnswers(d.result.answers);
+    } catch {
+      setAnswers([]);
+    } finally {
+      setLoadingAnswers(false);
+    }
+  };
+
+  const title = great ? 'Barakalla! 🎉' : r.score >= 40 ? 'Yaxshi natija! 👏' : 'Mashqni davom ettiring 📖';
+  const color = great ? 'var(--ok)' : r.score >= 40 ? 'var(--gold)' : 'var(--bad)';
 
   return (
     <div className="result">
-      <div className="result-emoji">{emoji}</div>
-      <h2>Test yakunlandi!</h2>
-      <p className="muted">
-        {hadithLabel(r.hadithNumber)}: {r.hadithTitle}
-      </p>
-
-      <div className="score-circle">
-        <b>{r.score}%</b>
-        <span className="muted small">{r.correctCount} / {r.totalQuestions}</span>
+      <Confetti run={great} />
+      <div className="result-top">
+        <p className="xs muted">{r.courseTitle}</p>
+        <h1>{title}</h1>
+        <p className="t2 small">
+          {resultLabel(r)}: {r.topicTitle}
+        </p>
       </div>
 
-      <div className="stats-grid">
-        <div className="stat ok"><b>{r.correctCount}</b><span>✅ To'g'ri</span></div>
-        <div className="stat bad"><b>{r.wrongCount}</b><span>❌ Xato</span></div>
-        <div className="stat"><b>{r.passCount}</b><span>⏭ Pass</span></div>
+      <Ring value={r.score / 100} size={176} stroke={14} color={color} className="score-ring">
+        <b className="big-score num">{score}%</b>
+        <span className="muted small">
+          {r.correctCount} / {r.totalQuestions} to'g'ri
+        </span>
+      </Ring>
+
+      <div className="stat-chips">
+        <span className="chip ok">
+          <Icon name="check" size={15} strokeWidth={2.6} /> {r.correctCount} to'g'ri
+        </span>
+        <span className="chip bad">
+          <Icon name="x" size={15} strokeWidth={2.6} /> {r.wrongCount} xato
+        </span>
+        <span className="chip pass">
+          <Icon name="clock" size={15} strokeWidth={2.4} /> {r.passCount} pass
+        </span>
       </div>
 
-      <div className="earned">
+      <div className="card earn-card">
         <div>
-          <span className="muted small">Ushbu testda</span>
-          <b>+{r.tokensEarned} 🪙</b>
+          <span className="muted xs">Ushbu testda</span>
+          <b className="num gold-text">+{r.tokensEarned}</b>
         </div>
         <div>
-          <span className="muted small">Umumiy balans</span>
-          <b>{r.totalTokens} 🪙</b>
+          <span className="muted xs">Jami token</span>
+          <b className="num">{r.totalTokens}</b>
         </div>
         <div>
-          <span className="muted small">Reyting</span>
-          <b>{r.rank ? `${r.rank}-o'rin` : '—'}</b>
+          <span className="muted xs">Reyting</span>
+          <b className="num">{r.rank ? `#${r.rank}` : '—'}</b>
         </div>
       </div>
       {!r.isFirstAttempt && r.tokensEarned === 0 && (
-        <p className="muted small center">Bu hadis qayta ishlandi — token faqat birinchi urinishda beriladi.</p>
+        <p className="muted small center">Bu mavzu qayta ishlandi — token faqat birinchi urinishda beriladi.</p>
       )}
-
-      <p className="muted small center">✉️ Natijangiz botga, reytingga va ustoz paneliga yuborildi.</p>
-
-      {left !== null && (
-        <p className="close-note">Mini App {left} soniyadan so'ng yopiladi...</p>
-      )}
+      <p className="muted xs center">✉️ Natijangiz botga, reytingga va ustoz paneliga yuborildi.</p>
 
       <div className="result-actions">
-        {inTelegram && (
-          <button className="btn btn-primary btn-block" onClick={() => tg.close()}>Yopish</button>
-        )}
+        <button className="btn btn-light btn-block" onClick={showAnswers} disabled={loadingAnswers}>
+          <Icon name="eye" size={18} /> {loadingAnswers ? 'Yuklanmoqda...' : "Javoblarni ko'rish"}
+        </button>
         <div className="row-buttons">
-          <button className="btn btn-light" onClick={stay(onHome)}>🏠 Bosh sahifa</button>
-          <button className="btn btn-light" onClick={stay(onRating)}>🏆 Reyting</button>
-          <button className="btn btn-light" onClick={stay(onRetry)}>🔁 Qayta</button>
+          <button className="btn btn-light" onClick={stay(onHome)}>
+            <Icon name="home" size={18} /> Bosh sahifa
+          </button>
+          <button className="btn btn-light" onClick={stay(onCourse || onRating)}>
+            <Icon name={onCourse ? 'book' : 'trophy'} size={18} /> {onCourse ? 'Darslik' : 'Reyting'}
+          </button>
+          <button className="btn btn-light" onClick={stay(onRetry)}>
+            <Icon name="refresh" size={18} /> Qayta
+          </button>
         </div>
+        {inTelegram && left !== null && (
+          <p className="close-note">
+            Ilova {left} soniyadan so'ng yopiladi ·{' '}
+            <button className="link" onClick={stay()}>
+              Qolish
+            </button>
+          </p>
+        )}
       </div>
+
+      {answers && (
+        <Sheet onClose={() => setAnswers(null)}>
+          <h2>Javoblar</h2>
+          <AnswerList answers={answers} />
+        </Sheet>
+      )}
     </div>
   );
 }

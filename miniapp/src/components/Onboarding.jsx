@@ -1,20 +1,24 @@
 import { useState } from 'react';
+import Icon from './Icon.jsx';
 import { haptic } from '../api.js';
 
 export default function Onboarding({ settings, onDone }) {
   const slides = [
     {
-      emoji: '📖',
+      icon: 'book',
+      tone: 'brand',
       title: 'Bilimingizni sinang',
       text: `Kitob mazmuni bo'yicha bilimingizni sinab ko'ring! Har bir savolga atigi ${settings.timeLimit} soniya.`,
     },
     {
-      emoji: '🪙',
+      icon: 'star',
+      tone: 'gold',
       title: `+${settings.tokensPerCorrect} token`,
       text: `Har bir to'g'ri javob uchun +${settings.tokensPerCorrect} token olasiz! Vaqt tugasa savol avtomatik "Pass" bo'ladi.`,
     },
     {
-      emoji: '🏆',
+      icon: 'trophy',
+      tone: 'brand',
       title: 'Umumiy reyting',
       text: "Umumiy reytingda kim oldinda ekanini ko'ring va natijalaringizni kuzating.",
     },
@@ -31,9 +35,14 @@ export default function Onboarding({ settings, onDone }) {
 
   return (
     <div className="onboarding">
-      <button className="skip" onClick={onDone}>O'tkazib yuborish</button>
+      <button className="skip" onClick={onDone}>
+        O'tkazib yuborish
+      </button>
       <div className="slide" key={i}>
-        <div className="slide-emoji">{s.emoji}</div>
+        <div className={`slide-art ${s.tone}`}>
+          <div className="pattern" />
+          <Icon name={s.icon} size={64} strokeWidth={1.8} />
+        </div>
         <h1>{s.title}</h1>
         <p>{s.text}</p>
       </div>
@@ -42,7 +51,7 @@ export default function Onboarding({ settings, onDone }) {
           <span key={k} className={k === i ? 'dot active' : 'dot'} onClick={() => setI(k)} />
         ))}
       </div>
-      <button className="btn btn-primary btn-xl" onClick={next}>
+      <button className="btn btn-primary btn-lg btn-block" onClick={next}>
         {last ? 'Boshlash' : 'Keyingisi'}
       </button>
     </div>

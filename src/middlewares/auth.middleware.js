@@ -39,27 +39,7 @@ function verifyInitData(initData, botToken) {
   }
 }
 
-// Har bir so'rovda bazaga yozmaslik uchun o'quvchilar qisqa muddat xotirada saqlanadi
-const studentCache = new Map();
-const CACHE_TTL_MS = 5 * 60 * 1000;
-
-async function resolveStudent(user) {
-  const key = String(user.id);
-  const cached = studentCache.get(key);
-  const sameProfile =
-    cached &&
-    cached.student.firstName === (user.first_name || null) &&
-    cached.student.lastName === (user.last_name || null) &&
-    cached.student.username === (user.username || null);
-  if (cached && sameProfile && Date.now() - cached.at < CACHE_TTL_MS) return cached.student;
-
-  const student = await Student.upsertFromTelegram(user);
-  studentCache.set(key, { student, at: Date.now() });
-  return student;
-}
-
 // Mini App so'rovlari uchun: o'quvchini aniqlaydi va req.student ga yozadi
-// (req.student dagi token/statistika eskirgan bo'lishi mumkin — yangi qiymat kerak bo'lsa bazadan o'qing)
 async function telegramAuth(req, res, next) {
   try {
     const header = req.headers.authorization || '';
@@ -70,15 +50,30 @@ async function telegramAuth(req, res, next) {
       user = { id: 100000001, first_name: 'Test', last_name: "O'quvchi", username: 'test_user' };
     }
     if (!user) {
-      return res.status(401).json({ error: "Ilovani yopib, bot ichidagi «📚 Testni ochish» tugmasi orqali qayta oching" });
+      return res.status(401).json({
+        error: "Ilovani yopib, bot ichidagi «📚 Testni ochish» tugmasi orqali qayta oching",
+        code: 'NO_TELEGRAM',
+      });
     }
 
     req.tgUser = user;
-    req.student = await resolveStudent(user);
+    req.student = await Student.findOrCreateFromTelegram(user);
     return next();
   } catch (err) {
     return next(err);
   }
+}
+
+// Kirish parolini kiritmagan yoki bloklangan o'quvchini o'tkazmaydi
+function requireApproved(req, res, next) {
+  const s = req.student;
+  if (s.isBlocked) {
+    return res.status(403).json({ error: 'Sizga kirish yopilgan. Ustozingizga murojaat qiling.', code: 'BLOCKED' });
+  }
+  if (!s.isApproved) {
+    return res.status(403).json({ error: 'Avval kirish parolini kiriting', code: 'NOT_APPROVED' });
+  }
+  return next();
 }
 
 function isLoopback(addr = '') {
@@ -104,4 +99,4 @@ function adminAuth(req, res, next) {
   return next();
 }
 
-module.exports = { verifyInitData, telegramAuth, localOnly, adminAuth };
+module.exports = { verifyInitData, telegramAuth, requireApproved, localOnly, adminAuth };

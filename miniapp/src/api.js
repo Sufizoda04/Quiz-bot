@@ -92,3 +92,18 @@ export function initials(name = '?') {
 export function minutesFor(questionCount, seconds = 15) {
   return Math.max(1, Math.round((questionCount * (seconds + 3)) / 60));
 }
+
+// Telegram bergan profil rasmi (Mini App ochilganda) va serverdagi katta o'lchamli rasm
+export function tgPhoto() {
+  return tg?.initDataUnsafe?.user?.photo_url || null;
+}
+
+export function avatarLg(url) {
+  return url ? `${url}&w=lg` : null;
+}
+
+// Bitta testdagi savollar soni (ustoz sozlamasi: 0 — mavzudagi barcha savollar)
+export function quizSize(count, settings) {
+  const limit = settings && settings.questionsPerQuiz;
+  return limit > 0 ? Math.min(count, limit) : count;
+}

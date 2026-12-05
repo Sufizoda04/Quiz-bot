@@ -1,0 +1,61 @@
+const crypto = require('crypto');
+const config = require('../config/default');
+const prisma = require('../database/connection');
+const bot = require('../core/bot');
+
+// O'quvchilarning Telegram profil rasmlari.
+// Rasm bot orqali olinadi va /api/avatar/:id manzilida beriladi — bot tokeni brauzerga chiqmaydi.
+// Manzil imzolangan: begona odam id'larni sanab, rasmlarni yig'ib ololmaydi.
+const KEY = crypto.createHash('sha256').update(`avatar:${config.botToken}`).digest();
+
+function sign(id) {
+  return crypto.createHmac('sha256', KEY).update(String(id)).digest('base64url').slice(0, 16);
+}
+
+function safeEqual(a, b) {
+  const ba = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+
+// Mini App va Admin Panel uchun rasm manzili (o'quvchi id'si bo'yicha)
+function avatarUrl(studentId) {
+  return studentId ? `/api/avatar/${studentId}?s=${sign(studentId)}` : null;
+}
+
+// GET /api/avatar/:id?s=imzo[&w=lg]
+async function avatar(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0 || !safeEqual(req.query.s || '', sign(id))) {
+    return res.status(404).end();
+  }
+  const noPhoto = () => {
+    res.set('Cache-Control', 'public, max-age=1800, s-maxage=3600');
+    return res.status(404).end();
+  };
+
+  try {
+    const student = await prisma.student.findUnique({ where: { id }, select: { telegramId: true } });
+    if (!student) return noPhoto();
+
+    const photos = await bot.telegram.getUserProfilePhotos(Number(student.telegramId), 0, 1);
+    const sizes = photos && photos.photos && photos.photos[0];
+    if (!sizes || !sizes.length) return noPhoto();
+
+    const want = req.query.w === 'lg' ? 320 : 160;
+    const pick = sizes.find((p) => p.width >= want) || sizes[sizes.length - 1];
+    const link = await bot.telegram.getFileLink(pick.file_id);
+    const response = await fetch(link);
+    if (!response.ok) return noPhoto();
+
+    const body = Buffer.from(await response.arrayBuffer());
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
+    return res.send(body);
+  } catch (err) {
+    // Rasm yopiq (maxfiylik sozlamasi) yoki Telegram vaqtincha javob bermadi
+    return noPhoto();
+  }
+}
+
+module.exports = { avatar, avatarUrl };

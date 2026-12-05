@@ -7,6 +7,7 @@ const Course = require('../models/Course');
 const QuizResult = require('../models/QuizResult');
 const Setting = require('../models/Setting');
 const botController = require('./botController');
+const { avatarUrl } = require('./avatarController');
 
 class ValidationError extends Error {
   constructor(message) {
@@ -84,6 +85,7 @@ function studentRow(s) {
     username: s.username,
     phone: s.phone,
     status: Student.statusOf(s),
+    avatar: avatarUrl(s.id),
   };
 }
 
@@ -248,7 +250,8 @@ async function updateTopicAccess(req, res) {
 // ---------- O'quvchilar ----------
 
 async function students(req, res) {
-  res.json({ students: await Student.findAllWithRank() });
+  const list = await Student.findAllWithRank();
+  res.json({ students: list.map((s) => ({ ...s, avatar: avatarUrl(s.id) })) });
 }
 
 async function studentDetail(req, res) {
@@ -266,7 +269,13 @@ async function studentDetail(req, res) {
     QuizResult.progressByStudent(id),
   ]);
   return res.json({
-    student: { ...student, name: Student.displayName(student), rank, status: Student.statusOf(student) },
+    student: {
+      ...student,
+      name: Student.displayName(student),
+      rank,
+      status: Student.statusOf(student),
+      avatar: avatarUrl(student.id),
+    },
     results,
     courses: courseList.map((c) => ({
       id: c.id,

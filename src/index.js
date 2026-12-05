@@ -9,6 +9,7 @@ const clientRoutes = require('./routes/client.routes');
 const adminRoutes = require('./routes/admin.routes');
 const { localOnly } = require('./middlewares/auth.middleware');
 const { setupMenuButton } = require('./controllers/botController');
+const { avatar } = require('./controllers/avatarController');
 
 registerBotRoutes(bot);
 
@@ -30,6 +31,8 @@ app.post(config.webhookPath, async (req, res) => {
 });
 
 // ---------- API ----------
+// Telegram profil rasmlari (imzolangan manzil, kesh bilan)
+app.get('/api/avatar/:id', (req, res, next) => avatar(req, res).catch(next));
 app.use('/api/admin', adminRoutes);
 app.use('/api', clientRoutes);
 

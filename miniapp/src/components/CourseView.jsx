@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import Ring from './Ring.jsx';
 import Sheet from './Sheet.jsx';
-import { api, haptic, minutesFor } from '../api.js';
+import CourseCover from './CourseCover.jsx';
+import { api, haptic, minutesFor, quizSize } from '../api.js';
+import { starPath } from '../shapes.js';
+
+const STAR = starPath(12, 12, 9);
 
 function stateOf(t) {
   if (t.progress) return t.isOpen ? 'done' : 'done locked';
@@ -57,7 +61,7 @@ export default function CourseView({ courseId, settings, onBack, onStart }) {
       </header>
 
       <section className="card cv-hero">
-        <span className="course-emoji xl">{course.emoji}</span>
+        <CourseCover course={course} size={64} />
         <div className="grow">
           {course.description && <p className="t2 small">{course.description}</p>}
           <p className="small cv-stats">
@@ -90,7 +94,9 @@ export default function CourseView({ courseId, settings, onBack, onStart }) {
                 ) : locked ? (
                   <Icon name="lock" size={17} strokeWidth={2.4} />
                 ) : t.number === 0 ? (
-                  '★'
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d={STAR} fill="currentColor" />
+                  </svg>
                 ) : (
                   t.number
                 )}
@@ -103,7 +109,7 @@ export default function CourseView({ courseId, settings, onBack, onStart }) {
                     ? 'Ustoz ochganda ochiladi'
                     : t.progress
                       ? `Eng yaxshi natija: ${t.progress.bestScore}%`
-                      : `${t.questionCount} ta savol`}
+                      : `${quizSize(t.questionCount, settings)} ta savol`}
                 </span>
               </span>
               {state === 'open' && <span className="node-cta">Boshlash</span>}
@@ -114,18 +120,16 @@ export default function CourseView({ courseId, settings, onBack, onStart }) {
 
       {sel && (
         <Sheet onClose={() => setSel(null)}>
-          <p className="xs muted">
-            {course.emoji} {course.title}
-          </p>
+          <p className="xs muted">{course.title}</p>
           <h2>
             {sel.label}: {sel.title}
           </h2>
           <div className="sheet-chips">
             <span className="chip">
-              <Icon name="list" size={15} /> {sel.questionCount} ta savol
+              <Icon name="list" size={15} /> {quizSize(sel.questionCount, settings)} ta savol
             </span>
             <span className="chip">
-              <Icon name="clock" size={15} /> ~{minutesFor(sel.questionCount, settings.timeLimit)} daqiqa
+              <Icon name="clock" size={15} /> ~{minutesFor(quizSize(sel.questionCount, settings), settings.timeLimit)} daqiqa
             </span>
             {sel.progress && (
               <span className="chip ok">

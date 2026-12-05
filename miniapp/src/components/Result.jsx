@@ -3,9 +3,13 @@ import Icon from './Icon.jsx';
 import Ring from './Ring.jsx';
 import Sheet from './Sheet.jsx';
 import Confetti from './Confetti.jsx';
+import Coin from './Coin.jsx';
 import AnswerList from './AnswerList.jsx';
 import { api, resultLabel, tg } from '../api.js';
 import { useCountUp } from '../levels.js';
+import { starPath } from '../shapes.js';
+
+const ROSETTE = [118, 96].map((r) => starPath(120, 120, r));
 
 const AUTO_CLOSE_SEC = 12;
 
@@ -45,7 +49,12 @@ export default function Result({ result: r, onHome, onRating, onRetry, onCourse 
     }
   };
 
-  const title = great ? 'Barakalla! 🎉' : r.score >= 40 ? 'Yaxshi natija! 👏' : 'Mashqni davom ettiring 📖';
+  const title = great ? 'Barakalla!' : r.score >= 40 ? 'Yaxshi natija!' : 'Mashqni davom ettiring';
+  const subtitle = great
+    ? "Ajoyib — bilimingiz mustahkam"
+    : r.score >= 40
+      ? "Yana bir oz takrorlasangiz, a'lo bo'ladi"
+      : "Mavzuni qayta o'qib, yana urinib ko'ring";
   const color = great ? 'var(--ok)' : r.score >= 40 ? 'var(--gold)' : 'var(--bad)';
 
   return (
@@ -54,17 +63,25 @@ export default function Result({ result: r, onHome, onRating, onRetry, onCourse 
       <div className="result-top">
         <p className="xs muted">{r.courseTitle}</p>
         <h1>{title}</h1>
+        <p className="result-sub">{subtitle}</p>
         <p className="t2 small">
           {resultLabel(r)}: {r.topicTitle}
         </p>
       </div>
 
-      <Ring value={r.score / 100} size={176} stroke={14} color={color} className="score-ring">
-        <b className="big-score num">{score}%</b>
-        <span className="muted small">
-          {r.correctCount} / {r.totalQuestions} to'g'ri
-        </span>
-      </Ring>
+      <div className={great ? 'score-wrap great' : 'score-wrap'}>
+        <svg className="score-rosette" viewBox="0 0 240 240" aria-hidden="true">
+          {ROSETTE.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </svg>
+        <Ring value={r.score / 100} size={176} stroke={14} color={color} className="score-ring">
+          <b className="big-score num">{score}%</b>
+          <span className="muted small">
+            {r.correctCount} / {r.totalQuestions} to'g'ri
+          </span>
+        </Ring>
+      </div>
 
       <div className="stat-chips">
         <span className="chip ok">
@@ -81,7 +98,9 @@ export default function Result({ result: r, onHome, onRating, onRetry, onCourse 
       <div className="card earn-card">
         <div>
           <span className="muted xs">Ushbu testda</span>
-          <b className="num gold-text">+{r.tokensEarned}</b>
+          <b className="num gold-text earn-coin">
+            +{r.tokensEarned} <Coin size={18} />
+          </b>
         </div>
         <div>
           <span className="muted xs">Jami token</span>
@@ -95,7 +114,9 @@ export default function Result({ result: r, onHome, onRating, onRetry, onCourse 
       {!r.isFirstAttempt && r.tokensEarned === 0 && (
         <p className="muted small center">Bu mavzu qayta ishlandi — token faqat birinchi urinishda beriladi.</p>
       )}
-      <p className="muted xs center">✉️ Natijangiz botga, reytingga va ustoz paneliga yuborildi.</p>
+      <p className="muted xs center sent-note">
+        <Icon name="send" size={14} /> Natijangiz botga, reytingga va ustoz paneliga yuborildi
+      </p>
 
       <div className="result-actions">
         <button className="btn btn-light btn-block" onClick={showAnswers} disabled={loadingAnswers}>

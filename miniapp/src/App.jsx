@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, haptic, isOnboarded, setOnboarded, tg } from './api.js';
+import { setChrome } from './theme.js';
 import Gate from './components/Gate.jsx';
 import Onboarding from './components/Onboarding.jsx';
 import Home from './components/Home.jsx';
@@ -10,7 +11,7 @@ import Profile from './components/Profile.jsx';
 import Quiz from './components/Quiz.jsx';
 import Result from './components/Result.jsx';
 import BottomNav from './components/BottomNav.jsx';
-import Icon from './components/Icon.jsx';
+import Emblem from './components/Emblem.jsx';
 
 export default function App() {
   const [stage, setStage] = useState('loading'); // loading | error | gate | onboarding | main | quiz | result
@@ -83,6 +84,10 @@ export default function App() {
     return () => back.offClick(handler);
   }, [stage, courseId]);
 
+  useEffect(() => {
+    setChrome(stage === 'main' && !courseId && (tab === 'home' || tab === 'profile') ? 'hero' : 'bg');
+  }, [stage, courseId, tab]);
+
   const changeTab = (t) => {
     setCourseId(null);
     setTab(t);
@@ -132,9 +137,8 @@ export default function App() {
   if (stage === 'loading') {
     return (
       <div className="center-screen splash">
-        <div className="splash-mark">
-          <Icon name="book" size={30} strokeWidth={2.2} />
-        </div>
+        <Emblem icon="bookOpen" size={92} />
+        <p className="splash-name">Ilm yo'li</p>
         <div className="spinner" />
       </div>
     );
@@ -143,7 +147,7 @@ export default function App() {
   if (stage === 'error') {
     return (
       <div className="center-screen">
-        <div className="big-emoji">⚠️</div>
+        <Emblem icon="alert" tone="bad" size={96} />
         <p className="center">{error}</p>
         <button className="btn btn-primary" onClick={boot}>
           Qayta urinish

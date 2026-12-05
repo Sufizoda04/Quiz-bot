@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import Ring from './Ring.jsx';
+import Coin from './Coin.jsx';
+import CourseCover from './CourseCover.jsx';
 import { api, haptic, tg } from '../api.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -140,16 +142,15 @@ export default function Quiz({ session, onFinish }) {
   return (
     <div className="quiz">
       <header className="quiz-head">
+        <CourseCover course={course} size={40} />
         <div className="grow">
-          <p className="xs muted ellipsis">
-            {course.emoji} {course.title}
-          </p>
+          <p className="xs muted ellipsis">{course.title}</p>
           <h3 className="ellipsis">
             {topic.label}: {topic.title}
           </h3>
         </div>
         <div className={burst ? 'coin-pill light bump' : 'coin-pill light'} key={burst}>
-          <span className="coin">★</span>
+          <Coin size={20} />
           <b className="num">+{earned}</b>
         </div>
       </header>
@@ -211,10 +212,27 @@ export default function Quiz({ session, onFinish }) {
 
       <div className="fb-area">
         {feedback?.status === 'correct' && (
-          <div className="fb correct">{feedback.tokens > 0 ? `🎉 To'g'ri! +${feedback.tokens} token` : "✅ To'g'ri javob!"}</div>
+          <div className="fb correct">
+            <Icon name="checkCircle" size={19} strokeWidth={2.4} />
+            {feedback.tokens > 0 ? (
+              <>
+                To'g'ri! <span className="fb-coin">+{feedback.tokens}</span> <Coin size={18} />
+              </>
+            ) : (
+              "To'g'ri javob!"
+            )}
+          </div>
         )}
-        {feedback?.status === 'wrong' && <div className="fb wrong">❌ Xato javob</div>}
-        {feedback?.status === 'pass' && <div className="fb pass">⏰ Vaqt tugadi — Pass!</div>}
+        {feedback?.status === 'wrong' && (
+          <div className="fb wrong">
+            <Icon name="xCircle" size={19} strokeWidth={2.4} /> Xato javob
+          </div>
+        )}
+        {feedback?.status === 'pass' && (
+          <div className="fb pass">
+            <Icon name="hourglass" size={19} strokeWidth={2.2} /> Vaqt tugadi — Pass
+          </div>
+        )}
         {!feedback && (
           <p className="muted xs center">
             {tokensWillBeAwarded

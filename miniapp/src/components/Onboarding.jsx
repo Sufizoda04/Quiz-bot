@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import Icon from './Icon.jsx';
+import Emblem from './Emblem.jsx';
 import { haptic } from '../api.js';
 
 export default function Onboarding({ settings, onDone }) {
   const slides = [
     {
-      icon: 'book',
+      icon: 'bookOpen',
       tone: 'brand',
       title: 'Bilimingizni sinang',
       text: `Kitob mazmuni bo'yicha bilimingizni sinab ko'ring! Har bir savolga atigi ${settings.timeLimit} soniya.`,
@@ -39,10 +39,12 @@ export default function Onboarding({ settings, onDone }) {
         O'tkazib yuborish
       </button>
       <div className="slide" key={i}>
-        <div className={`slide-art ${s.tone}`}>
-          <div className="pattern" />
-          <Icon name={s.icon} size={64} strokeWidth={1.8} />
+        <div className="slide-art">
+          <Emblem icon={s.icon} tone={s.tone} size={168} />
         </div>
+        <p className="eyebrow slide-step">
+          {i + 1} / {slides.length}
+        </p>
         <h1>{s.title}</h1>
         <p>{s.text}</p>
       </div>

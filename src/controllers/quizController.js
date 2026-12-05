@@ -6,6 +6,7 @@ const Course = require('../models/Course');
 const QuizResult = require('../models/QuizResult');
 const Setting = require('../models/Setting');
 const botController = require('./botController');
+const { avatarUrl } = require('./avatarController');
 
 // Test sessiyalari bazada saqlanadi — Vercel serverless'da ham, lokal serverda ham bir xil ishlaydi.
 
@@ -23,6 +24,7 @@ function publicStudent(s, rank, extra = {}) {
     totalPass: s.totalPass,
     attempts: s.attempts,
     rank,
+    avatar: avatarUrl(s.id),
     ...extra,
   };
 }
@@ -215,11 +217,13 @@ async function me(req, res) {
     },
   };
   if (access.approved) {
-    const [fresh, rank, streak] = await Promise.all([
+    const [fresh, rank, streak, perQuiz] = await Promise.all([
       Student.findById(s.id),
       Student.getRank(s.id),
       streakDays(s.id),
+      Setting.getQuestionsPerQuiz(),
     ]);
+    payload.settings.questionsPerQuiz = perQuiz;
     payload.student = publicStudent(fresh || s, rank, { streak });
   } else {
     payload.student = { name: Student.displayName(s), firstName: s.firstName };
@@ -320,7 +324,7 @@ async function start(req, res) {
   const topic = topicId ? await Course.findTopic(topicId) : null;
   if (!topic || !topic.course.isActive) return res.status(404).json({ error: 'Mavzu topilmadi' });
   if (!(await Course.hasAccess(req.student.id, topic))) {
-    return res.status(403).json({ error: '🔒 Bu mavzu sizga hali ochilmagan' });
+    return res.status(403).json({ error: 'Bu mavzu sizga hali ochilmagan' });
   }
 
   const limit = await Setting.getQuestionsPerQuiz();
@@ -430,6 +434,7 @@ async function leaderboard(req, res) {
     totalCorrect: s.totalCorrect,
     totalPass: s.totalPass,
     attempts: s.attempts,
+    avatar: avatarUrl(s.id),
     isMe: s.id === req.student.id,
   }));
   const me = rows.find((r) => r.isMe) || null;

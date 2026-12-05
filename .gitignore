@@ -9,3 +9,9 @@ prisma/seed-data.js
 
 .vercel
 .env*
+
+# Savollar banki (to'g'ri javoblar bilan) — ochiq repoga chiqmasin
+content/
+
+# Claude Code lokal sozlamalari
+.claude/

@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 
 // Token bo'yicha darajalar
 export const LEVELS = [
-  { min: 0, name: 'Tolib', emoji: '🌱' },
-  { min: 50, name: 'Izlanuvchi', emoji: '📘' },
-  { min: 150, name: 'Bilimdon', emoji: '💡' },
-  { min: 300, name: "Ilm ahli", emoji: '🌟' },
-  { min: 600, name: 'Olim', emoji: '👑' },
+  { min: 0, name: 'Tolib', icon: 'sprout' },
+  { min: 50, name: 'Izlanuvchi', icon: 'bookOpen' },
+  { min: 150, name: 'Bilimdon', icon: 'bulb' },
+  { min: 300, name: "Ilm ahli", icon: 'star' },
+  { min: 600, name: 'Olim', icon: 'crown' },
 ];
 
 export function levelOf(tokens = 0) {

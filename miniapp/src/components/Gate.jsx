@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Icon from './Icon.jsx';
+import Emblem from './Emblem.jsx';
 import { api, haptic } from '../api.js';
 
 // Kirish paroli ekrani (ustoz bergan parolsiz ilovadan foydalanib bo'lmaydi)
@@ -34,11 +34,8 @@ export default function Gate({ access, name, onJoined }) {
   if (access && access.blocked) {
     return (
       <div className="gate">
-        <div className="gate-art blocked">
-          <div className="pattern pattern-brand" />
-          <div className="gate-icon">
-            <Icon name="shield" size={34} strokeWidth={2.2} />
-          </div>
+        <div className="gate-art">
+          <Emblem icon="shield" tone="bad" size={132} />
         </div>
         <h1>Kirish yopilgan</h1>
         <p className="t2 center">Sizga ilovadan foydalanish vaqtincha yopilgan. Iltimos, ustozingizga murojaat qiling.</p>
@@ -49,10 +46,7 @@ export default function Gate({ access, name, onJoined }) {
   return (
     <div className="gate">
       <div className="gate-art">
-        <div className="pattern pattern-brand" />
-        <div className="gate-icon">
-          <Icon name="key" size={34} strokeWidth={2.2} />
-        </div>
+        <Emblem icon="key" tone="brand" size={132} />
       </div>
       <h1>Kirish paroli</h1>
       <p className="t2 center">

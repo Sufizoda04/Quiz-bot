@@ -3,7 +3,8 @@ import usePoll from '../usePoll.js';
 import Icon from '../components/Icon.jsx';
 import Toggle from '../components/Toggle.jsx';
 import ResultModal from '../components/ResultModal.jsx';
-import { api, formatDate, go, initials, resultLabel, STATUS } from '../api.js';
+import { api, formatDate, go, resultLabel, STATUS } from '../api.js';
+import Avatar from '../components/Avatar.jsx';
 
 export default function StudentDetail({ id }) {
   const { data, error, reload } = usePoll(() => api(`/students/${id}`), 20000, [id]);
@@ -71,7 +72,7 @@ export default function StudentDetail({ id }) {
       </button>
 
       <section className="panel profile">
-        <span className="avatar lg">{initials(s.name)}</span>
+        <Avatar src={s.avatar} name={s.name} size="lg" />
         <div className="grow">
           <div className="profile-name">
             <h1>{s.name}</h1>

@@ -348,7 +348,7 @@ async function openNextForStudent(req, res) {
 async function results(req, res) {
   const list = await QuizResult.findAll();
   res.json({
-    results: list.map((r) => ({ ...r, studentName: Student.displayName(r.student) })),
+    results: list.map((r) => ({ ...r, studentName: Student.displayName(r.student), studentAvatar: avatarUrl(r.studentId) })),
   });
 }
 

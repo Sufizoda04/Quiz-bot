@@ -2,7 +2,8 @@ import { useState } from 'react';
 import usePoll from '../usePoll.js';
 import Icon from '../components/Icon.jsx';
 import ResultModal from '../components/ResultModal.jsx';
-import { api, formatDate, go, resultLabel, initials } from '../api.js';
+import Avatar from '../components/Avatar.jsx';
+import { api, formatDate, go, resultLabel } from '../api.js';
 
 export default function Dashboard() {
   const { data, error, reload } = usePoll(async () => {
@@ -98,7 +99,7 @@ export default function Dashboard() {
           <div className="pending-list">
             {pending.map((s) => (
               <div key={s.id} className="pending-row">
-                <span className="avatar">{initials(s.name)}</span>
+                <Avatar src={s.avatar} name={s.name} />
                 <div className="grow">
                   <b>{s.name}</b>
                   <p className="muted xs">{s.username ? `@${s.username}` : `ID: ${s.telegramId}`}</p>
@@ -135,7 +136,10 @@ export default function Dashboard() {
                 {results.map((r) => (
                   <tr key={r.id} className="clickable" onClick={() => setResultId(r.id)}>
                     <td>
-                      <b>{r.studentName}</b>
+                      <div className="person">
+                        <Avatar src={r.studentAvatar} name={r.studentName} size="sm" />
+                        <b className="ellipsis">{r.studentName}</b>
+                      </div>
                     </td>
                     <td>
                       <span className="ellipsis-cell">
@@ -173,7 +177,7 @@ export default function Dashboard() {
             {top.map((s) => (
               <button key={s.id} className="top-row" onClick={() => go('students', s.id)}>
                 <span className={`medal m${s.rank}`}>{s.rank}</span>
-                <span className="avatar sm">{initials(s.name)}</span>
+                <Avatar src={s.avatar} name={s.name} size="sm" />
                 <span className="grow ellipsis">{s.name}</span>
                 <b className="gold-text">{s.totalTokens}</b>
               </button>

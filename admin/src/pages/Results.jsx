@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import usePoll from '../usePoll.js';
 import ResultModal from '../components/ResultModal.jsx';
+import Avatar from '../components/Avatar.jsx';
 import { api, formatDate, go, resultLabel } from '../api.js';
 
 export default function Results() {
@@ -51,16 +52,21 @@ export default function Results() {
                 <tr key={r.id} className="clickable" onClick={() => setResultId(r.id)}>
                   <td className="nowrap">{formatDate(r.completedAt)}</td>
                   <td>
-                    <button
-                      className="link-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        go('students', r.studentId);
-                      }}
-                    >
-                      {r.studentName}
-                    </button>
-                    {r.student?.username && <p className="muted xs">@{r.student.username}</p>}
+                    <div className="person">
+                      <Avatar src={r.studentAvatar} name={r.studentName} size="sm" />
+                      <div>
+                        <button
+                          className="link-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            go('students', r.studentId);
+                          }}
+                        >
+                          {r.studentName}
+                        </button>
+                        {r.student?.username && <p className="muted xs">@{r.student.username}</p>}
+                      </div>
+                    </div>
                   </td>
                   <td>
                     <span className="ellipsis-cell">

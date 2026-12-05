@@ -4,7 +4,8 @@ import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import Toggle from '../components/Toggle.jsx';
 import { CourseForm } from './Courses.jsx';
-import { api, go, initials, STATUS } from '../api.js';
+import { api, go, STATUS } from '../api.js';
+import Avatar from '../components/Avatar.jsx';
 
 function TopicForm({ courseId, initial, nextNumber, onSaved, onClose }) {
   const [form, setForm] = useState({ number: initial?.number ?? nextNumber, title: initial?.title ?? '' });
@@ -155,7 +156,7 @@ export function TopicAccessModal({ topicId, onClose, onSaved }) {
                 {visible.map((s) => (
                   <label key={s.id} className={selected.has(s.id) ? 'check-row on' : 'check-row'}>
                     <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
-                    <span className="avatar sm">{initials(s.name)}</span>
+                    <Avatar src={s.avatar} name={s.name} size="sm" />
                     <span className="grow">
                       <b>{s.name}</b>
                       {s.username && <span className="muted xs"> @{s.username}</span>}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import usePoll from '../usePoll.js';
 import Icon from '../components/Icon.jsx';
-import { api, formatDate, go, initials, STATUS } from '../api.js';
+import { api, formatDate, go, STATUS } from '../api.js';
+import Avatar from '../components/Avatar.jsx';
 
 const FILTERS = [
   { id: 'all', label: 'Hammasi' },
@@ -81,7 +82,7 @@ export default function Students() {
                   </td>
                   <td>
                     <div className="person">
-                      <span className="avatar sm">{initials(s.name)}</span>
+                      <Avatar src={s.avatar} name={s.name} size="sm" />
                       <div>
                         <b>{s.name}</b>
                         <p className="muted xs">{s.username ? `@${s.username}` : `ID: ${s.telegramId}`}</p>

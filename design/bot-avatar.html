@@ -1,0 +1,131 @@
+<!-- Bot rasmi (BotFather orqali qo'yiladi) manbasi. PNG qilish (Windows, Edge):
+     msedge --headless=new --hide-scrollbars --window-size=1024,1024 --virtual-time-budget=12000 --screenshot=avatar.png bot-avatar.html
+     so'ng JPEG qilib miniapp/public/bot/avatar.jpg ga saqlanadi. -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; width: 1024px; height: 1024px; overflow: hidden; background: #031a13; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg id="art" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="64%">
+      <stop offset="0" stop-color="#12664c" />
+      <stop offset="0.55" stop-color="#063a2c" />
+      <stop offset="1" stop-color="#021911" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#fbe3a0" />
+      <stop offset="0.5" stop-color="#e3b24c" />
+      <stop offset="1" stop-color="#a9771d" />
+    </linearGradient>
+    <linearGradient id="goldH" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a9771d" />
+      <stop offset="0.5" stop-color="#f6d688" />
+      <stop offset="1" stop-color="#a9771d" />
+    </linearGradient>
+    <linearGradient id="pageL" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#e9dbb8" />
+      <stop offset="0.25" stop-color="#fffaee" />
+      <stop offset="1" stop-color="#f7eed8" />
+    </linearGradient>
+    <linearGradient id="pageR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9dbb8" />
+      <stop offset="0.25" stop-color="#fffaee" />
+      <stop offset="1" stop-color="#f7eed8" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff1c4" stop-opacity="0.9" />
+      <stop offset="0.35" stop-color="#f5c95f" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#f5c95f" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="starFill" cx="50%" cy="42%" r="60%">
+      <stop offset="0" stop-color="#0b4a37" />
+      <stop offset="1" stop-color="#03231a" />
+    </radialGradient>
+    <pattern id="girih" width="112" height="112" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#ecc35e" stroke-width="1.6">
+        <path d="M34 34h44v44H34z" />
+        <path d="M56 24.8 87.2 56 56 87.2 24.8 56z" />
+        <circle cx="56" cy="56" r="9" />
+        <path d="M56 0v24.8M56 87.2V112M0 56h24.8M87.2 56H112M0 0l12 12M112 0l-12 12M0 112l12-12M112 112l-12-12" />
+      </g>
+    </pattern>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)" />
+  <rect width="1024" height="1024" fill="url(#girih)" opacity="0.08" />
+  <g id="rings" fill="none" stroke="#ecc35e"></g>
+
+  <!-- asosiy yulduz -->
+  <path id="star" fill="url(#starFill)" stroke="url(#gold)" stroke-width="14" stroke-linejoin="round" />
+  <path id="starInner" fill="none" stroke="#ecc35e" stroke-opacity="0.5" stroke-width="3" stroke-linejoin="round" />
+
+  <!-- nur -->
+  <circle cx="512" cy="400" r="240" fill="url(#glow)" />
+  <g id="rays" stroke="url(#gold)" stroke-linecap="round"></g>
+  <path id="nur" fill="url(#gold)" />
+
+  <!-- ochiq kitob -->
+  <g id="book" transform="translate(0 22)">
+    <path d="M512 668 C450 632 380 626 318 642 L318 506 C380 490 450 496 512 532 Z" fill="#a9771d" />
+    <path d="M512 668 C574 632 644 626 706 642 L706 506 C644 490 574 496 512 532 Z" fill="#a9771d" />
+    <path d="M512 652 C452 616 388 610 334 624 L334 492 C388 478 452 484 512 520 Z" fill="url(#pageL)" />
+    <path d="M512 652 C572 616 636 610 690 624 L690 492 C636 478 572 484 512 520 Z" fill="url(#pageR)" />
+    <g fill="none" stroke="#c9ad73" stroke-width="5" stroke-linecap="round" opacity="0.75">
+      <path d="M368 522 C406 514 448 518 486 536" />
+      <path d="M368 550 C406 542 448 546 486 564" />
+      <path d="M368 578 C406 570 448 574 486 592" />
+      <path d="M656 522 C618 514 576 518 538 536" />
+      <path d="M656 550 C618 542 576 546 538 564" />
+      <path d="M656 578 C618 570 576 574 538 592" />
+    </g>
+    <path d="M512 520 V652" stroke="#b98a35" stroke-width="5" stroke-linecap="round" />
+  </g>
+</svg>
+
+<script>
+  function starPath(cx, cy, R, r = R * 0.765, points = 8, rotate = -90) {
+    const n = points * 2;
+    let d = '';
+    for (let i = 0; i < n; i += 1) {
+      const a = ((rotate + (i * 360) / n) * Math.PI) / 180;
+      const rr = i % 2 === 0 ? R : r;
+      d += `${i ? 'L' : 'M'}${(cx + rr * Math.cos(a)).toFixed(2)} ${(cy + rr * Math.sin(a)).toFixed(2)}`;
+    }
+    return `${d}Z`;
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  const rings = document.getElementById('rings');
+  [[492, 0.1], [430, 0.13], [368, 0.17]].forEach(([R, o]) => {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', starPath(512, 512, R, R * 0.765, 8, -90 + 22.5));
+    p.setAttribute('stroke-opacity', o);
+    p.setAttribute('stroke-width', 2.5);
+    rings.appendChild(p);
+  });
+  document.getElementById('star').setAttribute('d', starPath(512, 512, 316));
+  document.getElementById('starInner').setAttribute('d', starPath(512, 512, 284));
+  document.getElementById('nur').setAttribute('d', starPath(512, 388, 48, 48 * 0.5));
+  const rays = document.getElementById('rays');
+  const sx = 512, sy = 388;
+  for (let i = 0; i < 16; i += 1) {
+    const a = ((-90 + i * 22.5) * Math.PI) / 180;
+    const long = i % 2 === 0;
+    const r1 = 62, r2 = long ? 132 : 100;
+    const l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', (sx + r1 * Math.cos(a)).toFixed(1));
+    l.setAttribute('y1', (sy + r1 * Math.sin(a)).toFixed(1));
+    l.setAttribute('x2', (sx + r2 * Math.cos(a)).toFixed(1));
+    l.setAttribute('y2', (sy + r2 * Math.sin(a)).toFixed(1));
+    l.setAttribute('stroke-width', long ? 7 : 5);
+    l.setAttribute('opacity', long ? 0.9 : 0.6);
+    rays.appendChild(l);
+  }
+</script>
+</body>
+</html>

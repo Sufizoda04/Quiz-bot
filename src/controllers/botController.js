@@ -12,25 +12,106 @@ function webAppKeyboard(text = '📚 Testni ochish') {
 
 const BLOCKED_TEXT = "⛔ Sizga botdan foydalanish yopilgan. Ustozingizga murojaat qiling.";
 
-async function askCode(ctx) {
-  await ctx.reply(
-    "🔐 Bu bot faqat ustoz ruxsat bergan o'quvchilar uchun.\n\n" +
-      'Iltimos, ustozingiz bergan *kirish parolini* yuboring:',
-    { parse_mode: 'Markdown', ...Markup.removeKeyboard() },
+// Salomlashuv xabaridagi banner rasm (Mini App bilan birga saytdan beriladi: miniapp/public/bot)
+const WELCOME_IMAGE = '/bot/welcome.jpg?v=1';
+const CAPTION_LIMIT = 1024; // Telegram: rasm ostidagi yozuv uzunligi chegarasi
+
+const BISMILLAH = 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ';
+const HADITH =
+  "<blockquote><i>«Kim ilm talabida bir yo'lga yursa, Alloh unga jannat yo'lini oson qilib qo'yadi».</i>\n" +
+  '— Imom Muslim rivoyati</blockquote>';
+const DUA = '<i>Alloh ilmingizni ziyoda qilsin!</i>';
+
+// Ism-familiyadagi maxsus belgilar Telegram HTML formatini buzmasligi uchun
+function escapeHtml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function plainText(html) {
+  return html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+// Formatlangan xabar; Telegram formatni qabul qilmasa — oddiy matn
+async function replyHtml(ctx, html, extra = {}) {
+  try {
+    return await ctx.reply(html, { parse_mode: 'HTML', ...extra });
+  } catch (err) {
+    console.error('Formatlangan xabar yuborilmadi:', err.message);
+    return ctx.reply(plainText(html), extra);
+  }
+}
+
+// Banner rasm va uning ostida yozuv; rasm yuborilmasa — faqat yozuv
+async function replyWithBanner(ctx, html, extra = {}) {
+  if (config.webAppUrl && plainText(html).length <= CAPTION_LIMIT) {
+    try {
+      return await ctx.replyWithPhoto(
+        { url: `${config.webAppUrl}${WELCOME_IMAGE}` },
+        { caption: html, parse_mode: 'HTML', ...extra },
+      );
+    } catch (err) {
+      console.error('Banner rasm yuborilmadi:', err.message);
+    }
+  }
+  return replyHtml(ctx, html, extra);
+}
+
+function greeting(student) {
+  return (
+    `<b>${BISMILLAH}</b>\n\n` +
+    `Assalomu alaykum, <b>${escapeHtml(Student.displayName(student))}</b>!\n` +
+    `<b>«${config.appName}»</b>ga xush kelibsiz.\n\n` +
+    HADITH
   );
 }
 
-async function welcome(ctx, student) {
-  const name = Student.displayName(student);
-  await ctx.reply(
-    `Assalomu alaykum, ${name}! 👋\n\n` +
-      `«${config.appName}» — darsliklar bo'yicha savol-javob.\n\n` +
-      `⏱ Har bir savolga atigi ${config.defaultTimeLimit} soniya\n` +
-      `🪙 Har bir to'g'ri javob — +${config.tokensPerCorrect} token\n` +
-      `🔓 Mavzular ustoz ruxsat bergach ochiladi\n` +
-      `🏆 Umumiy reytingda o'rningizni kuzating`,
-    webAppKeyboard(),
+function howItWorks() {
+  return (
+    '<b>Qanday ishlaydi:</b>\n' +
+    `✦ Har bir savolga <b>${config.defaultTimeLimit} soniya</b> beriladi\n` +
+    `✦ Har bir to'g'ri javob — <b>+${config.tokensPerCorrect} token</b>\n` +
+    '✦ Mavzular ustoz ruxsat bergach ochiladi\n' +
+    "✦ Umumiy reytingda o'rningizni kuzating"
   );
+}
+
+async function askCode(ctx) {
+  await replyHtml(ctx, '🔐 Iltimos, ustozingiz bergan <b>kirish parolini</b> yuboring:', Markup.removeKeyboard());
+}
+
+// /start: hali parol kiritmagan tolib — salomlashuv va parol so'rash
+async function greetNewcomer(ctx, student) {
+  await replyWithBanner(
+    ctx,
+    `${greeting(student)}\n\n` +
+      "Bu yerda darsliklar bo'yicha savol-javob orqali bilimingizni mustahkamlaysiz. " +
+      'Bot ustoz ruxsat bergan toliblar uchun.\n\n' +
+      '🔐 Boshlash uchun ustozingiz bergan <b>kirish parolini</b> yuboring:',
+    Markup.removeKeyboard(),
+  );
+}
+
+async function welcome(ctx, student, { justApproved = false } = {}) {
+  if (justApproved) {
+    await replyHtml(
+      ctx,
+      `✅ <b>Parol to'g'ri!</b> Ilm yo'liga xush kelibsiz.\n\n${howItWorks()}\n\n${DUA}`,
+      webAppKeyboard(),
+    );
+  } else {
+    await replyWithBanner(
+      ctx,
+      `${greeting(student)}\n\n` +
+        "Har bir savol — o'qiganingizni takrorlash, har bir to'g'ri javob — ilm yo'lidagi yana bir qadam. " +
+        'Niyatni xolis qilib, sabr bilan davom eting.\n\n' +
+        `${howItWorks()}\n\n${DUA}`,
+      webAppKeyboard(),
+    );
+  }
 
   if (!config.webAppUrl) {
     await ctx.reply("⚠️ Mini App hali ulanmagan. Ustoz serverni to'liq sozlashi kerak.");
@@ -49,7 +130,7 @@ async function welcome(ctx, student) {
 async function start(ctx) {
   const student = await Student.findOrCreateFromTelegram(ctx.from);
   if (student.isBlocked) return ctx.reply(BLOCKED_TEXT);
-  if (!student.isApproved) return askCode(ctx);
+  if (!student.isApproved) return greetNewcomer(ctx, student);
   return welcome(ctx, student);
 }
 
@@ -57,13 +138,15 @@ async function help(ctx) {
   const student = await Student.findOrCreateFromTelegram(ctx.from);
   if (student.isBlocked) return ctx.reply(BLOCKED_TEXT);
   if (!student.isApproved) return askCode(ctx);
-  return ctx.reply(
-    'ℹ️ Qanday ishlaydi:\n\n' +
+  return replyHtml(
+    ctx,
+    '<b>Qanday ishlaydi:</b>\n\n' +
       '1. «📚 Testni ochish» tugmasini bosing.\n' +
       '2. Darslikni va sizga ochilgan mavzuni tanlang.\n' +
-      `3. Har bir savolga ${config.defaultTimeLimit} soniya beriladi. Vaqt tugasa — Pass.\n` +
-      `4. Har bir to'g'ri javob +${config.tokensPerCorrect} token.\n` +
-      '5. Natijangiz shu yerga keladi va reytingda ko\'rinadi.',
+      `3. Har bir savolga ${config.defaultTimeLimit} soniya beriladi. Vaqt tugasa — «Pass».\n` +
+      `4. Har bir to'g'ri javob — +${config.tokensPerCorrect} token.\n` +
+      "5. Natijangiz shu yerga keladi va reytingda ko'rinadi.\n\n" +
+      DUA,
     webAppKeyboard(),
   );
 }
@@ -82,10 +165,7 @@ async function text(ctx) {
   if (!code || code.startsWith('/')) return askCode(ctx);
 
   const r = await Student.tryAccessCode(student, code, await Setting.getAccessCode());
-  if (r.ok) {
-    await ctx.reply("✅ Parol to'g'ri! Xush kelibsiz.");
-    return welcome(ctx, r.student);
-  }
+  if (r.ok) return welcome(ctx, r.student, { justApproved: true });
   if (r.blocked) return ctx.reply(BLOCKED_TEXT);
   if (r.lockedUntil) {
     const minutes = Math.max(1, Math.ceil((new Date(r.lockedUntil) - Date.now()) / 60000));

@@ -1,6 +1,7 @@
 node_modules/
 dist/
-public/
+# Vercel build natijasi (faqat ildizdagi papka; miniapp/public — bot rasmlari, ular repoda turadi)
+/public/
 .vercel/
 .env
 

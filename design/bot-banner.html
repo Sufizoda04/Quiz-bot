@@ -1,0 +1,210 @@
+<!-- /start xabaridagi banner manbasi. PNG qilish (Windows, Edge):
+     msedge --headless=new --hide-scrollbars --window-size=1280,720 --virtual-time-budget=12000 --screenshot=welcome.png bot-banner.html
+     so'ng JPEG qilib miniapp/public/bot/welcome.jpg ga saqlanadi va botController.js dagi WELCOME_IMAGE versiyasi (?v=) oshiriladi. -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Playfair+Display:ital,wght@0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@500;600;700&display=block" rel="stylesheet" />
+<style>
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #031a13; }
+  .stage { position: relative; width: 1280px; height: 720px; }
+  svg { position: absolute; inset: 0; display: block; }
+  .text { position: absolute; left: 0; right: 0; text-align: center; }
+  .verse {
+    top: 168px; padding: 44px 0;
+    font-family: 'Amiri', serif; font-weight: 700; font-size: 84px; line-height: 1.5;
+    direction: rtl;
+    background: linear-gradient(180deg, #fff0bf 0%, #f0c75e 45%, #c08d2a 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
+  }
+  .meaning {
+    top: 338px;
+    font-family: 'Playfair Display', serif; font-style: italic; font-weight: 600; font-size: 40px;
+    color: #f7edd5; letter-spacing: 0.2px;
+  }
+  .source {
+    top: 396px;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 18px;
+    letter-spacing: 5px; text-transform: uppercase; color: #e2bd62; opacity: 0.85;
+  }
+  .title {
+    top: 470px;
+    font-family: 'Playfair Display', serif; font-weight: 800; font-size: 82px; line-height: 1;
+    color: #ffffff; letter-spacing: 0.5px;
+    text-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+  .subtitle {
+    top: 572px;
+    font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: 25px;
+    color: rgba(255, 255, 255, 0.78); letter-spacing: 0.3px;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <svg id="art" xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#073b2c" />
+        <stop offset="0.55" stop-color="#052a20" />
+        <stop offset="1" stop-color="#021911" />
+      </linearGradient>
+      <radialGradient id="sun" cx="88%" cy="-6%" r="60%">
+        <stop offset="0" stop-color="#ecc35e" stop-opacity="0.32" />
+        <stop offset="1" stop-color="#ecc35e" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="sun2" cx="8%" cy="108%" r="50%">
+        <stop offset="0" stop-color="#16a079" stop-opacity="0.28" />
+        <stop offset="1" stop-color="#16a079" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="archGlow" cx="50%" cy="38%" r="60%">
+        <stop offset="0" stop-color="#ffe6a0" stop-opacity="0.16" />
+        <stop offset="1" stop-color="#ffe6a0" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="gold" x1="0" y1="0" x2="0.3" y2="1">
+        <stop offset="0" stop-color="#fbe3a0" />
+        <stop offset="0.5" stop-color="#e3b24c" />
+        <stop offset="1" stop-color="#a9771d" />
+      </linearGradient>
+      <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#ffd978" stop-opacity="0.55" />
+        <stop offset="0.45" stop-color="#f3b740" stop-opacity="0.18" />
+        <stop offset="1" stop-color="#f3b740" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="lampBody" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95" />
+        <stop offset="1" stop-color="#f2a93a" stop-opacity="0.85" />
+      </linearGradient>
+      <pattern id="girih" width="84" height="84" patternUnits="userSpaceOnUse">
+        <g fill="none" stroke="#ecc35e" stroke-width="1.3">
+          <path d="M25.5 25.5h33v33h-33z" />
+          <path d="M42 18.6 65.4 42 42 65.4 18.6 42z" />
+          <circle cx="42" cy="42" r="6.75" />
+          <path d="M42 0v18.6M42 65.4V84M0 42h18.6M65.4 42H84M0 0l9 9M84 0l-9 9M0 84l9-9M84 84l-9-9" />
+        </g>
+      </pattern>
+      <clipPath id="archClip"><path id="archClipPath" /></clipPath>
+    </defs>
+
+    <rect width="1280" height="720" fill="url(#bg)" />
+    <rect width="1280" height="720" fill="url(#girih)" opacity="0.07" />
+    <rect width="1280" height="720" fill="url(#sun)" />
+    <rect width="1280" height="720" fill="url(#sun2)" />
+
+    <g id="rosettes" fill="none" stroke="#ecc35e"></g>
+
+    <!-- mehrob -->
+    <path id="archFill" fill="#021a12" fill-opacity="0.55" />
+    <g clip-path="url(#archClip)">
+      <rect width="1280" height="720" fill="url(#archGlow)" />
+    </g>
+    <path id="archOuter" fill="none" stroke="url(#gold)" stroke-width="5" />
+    <path id="archInner" fill="none" stroke="#ecc35e" stroke-opacity="0.45" stroke-width="2" />
+    <circle cx="640" cy="150" r="90" fill="url(#lampGlow)" opacity="0.8" />
+    <g id="archRays" stroke="url(#gold)" stroke-linecap="round"></g>
+    <path id="archStar" fill="url(#gold)" />
+
+    <!-- ajratuvchi -->
+    <g id="divider" stroke="#e2bd62" stroke-width="2" stroke-linecap="round">
+      <line x1="500" y1="448" x2="612" y2="448" opacity="0.7" />
+      <line x1="668" y1="448" x2="780" y2="448" opacity="0.7" />
+    </g>
+    <path id="divStar" fill="#e2bd62" />
+
+    <g id="lamps"></g>
+  </svg>
+
+  <div class="text verse">وَقُل رَّبِّ زِدْنِي عِلْمًا</div>
+  <div class="text meaning">«Robbim, ilmimni ziyoda qil»</div>
+  <div class="text source">Toha surasi · 114-oyat</div>
+  <div class="text title">Ilm yo‘li</div>
+  <div class="text subtitle">Darsliklar bo‘yicha savol-javob</div>
+</div>
+
+<script>
+  function starPath(cx, cy, R, r = R * 0.765, points = 8, rotate = -90) {
+    const n = points * 2;
+    let d = '';
+    for (let i = 0; i < n; i += 1) {
+      const a = ((rotate + (i * 360) / n) * Math.PI) / 180;
+      const rr = i % 2 === 0 ? R : r;
+      d += `${i ? 'L' : 'M'}${(cx + rr * Math.cos(a)).toFixed(2)} ${(cy + rr * Math.sin(a)).toFixed(2)}`;
+    }
+    return `${d}Z`;
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+
+  // mehrob ravog'i
+  const arch = (l, r, top, shoulder) => {
+    const c = (l + r) / 2;
+    return `M${l} 760 V${shoulder} C${l} ${shoulder - 150} ${c - 130} ${top + 70} ${c} ${top} C${c + 130} ${top + 70} ${r} ${shoulder - 150} ${r} ${shoulder} V760`;
+  };
+  const outer = arch(298, 982, 40, 380);
+  $('archOuter').setAttribute('d', outer);
+  $('archFill').setAttribute('d', outer + 'Z');
+  $('archClipPath').setAttribute('d', outer + 'Z');
+  $('archInner').setAttribute('d', arch(318, 962, 66, 388));
+  $('archStar').setAttribute('d', starPath(640, 150, 24, 12));
+  $('divStar').setAttribute('d', starPath(640, 448, 11));
+
+  const rays = $('archRays');
+  for (let i = 0; i < 16; i += 1) {
+    const a = ((-90 + i * 22.5) * Math.PI) / 180;
+    const long = i % 2 === 0;
+    const r1 = 34, r2 = long ? 62 : 50;
+    const l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', (640 + r1 * Math.cos(a)).toFixed(1));
+    l.setAttribute('y1', (150 + r1 * Math.sin(a)).toFixed(1));
+    l.setAttribute('x2', (640 + r2 * Math.cos(a)).toFixed(1));
+    l.setAttribute('y2', (150 + r2 * Math.sin(a)).toFixed(1));
+    l.setAttribute('stroke-width', long ? 3.5 : 2.5);
+    l.setAttribute('opacity', long ? 0.9 : 0.6);
+    rays.appendChild(l);
+  }
+
+  // fondagi katta rozetkalar
+  const ros = $('rosettes');
+  [[150, 600, [230, 180, 130]], [1130, 120, [230, 180, 130]]].forEach(([cx, cy, rs]) => {
+    rs.forEach((R, i) => {
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', starPath(cx, cy, R, R * 0.765, 8, -90 + 22.5));
+      p.setAttribute('stroke-opacity', [0.1, 0.13, 0.16][i]);
+      p.setAttribute('stroke-width', 2);
+      ros.appendChild(p);
+    });
+  });
+
+  // osma chiroqlar (fonus)
+  function lamp(x, y, s) {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('transform', `translate(${x} ${y}) scale(${s})`);
+    g.innerHTML = `
+      <line x1="0" y1="${-y / s}" x2="0" y2="-34" stroke="#d9b25a" stroke-width="2" opacity="0.8" />
+      <circle cx="0" cy="62" r="120" fill="url(#lampGlow)" />
+      <circle cx="0" cy="-28" r="7" fill="none" stroke="url(#gold)" stroke-width="3" />
+      <path d="M-24 4 C-22 -14 -10 -20 0 -21 C10 -20 22 -14 24 4 Z" fill="url(#gold)" />
+      <rect x="-34" y="4" width="68" height="10" rx="3" fill="url(#gold)" />
+      <path d="M-30 14 L-42 46 L-42 104 L-28 128 L28 128 L42 104 L42 46 L30 14 Z" fill="url(#lampBody)" stroke="url(#gold)" stroke-width="4" stroke-linejoin="round" />
+      <g fill="none" stroke="#b07a1e" stroke-width="2.6" opacity="0.85">
+        <path d="M-26 108 V62 C-26 48 -20 40 -14 34 C-8 40 -2 48 -2 62 V108" />
+        <path d="M2 108 V62 C2 48 8 40 14 34 C20 40 26 48 26 62 V108" />
+        <path d="M-42 46 H42 M-42 104 H42" />
+      </g>
+      <rect x="-30" y="128" width="60" height="9" rx="3" fill="url(#gold)" />
+      <path d="M-14 137 L14 137 L6 152 L-6 152 Z" fill="url(#gold)" />
+      <path d="M0 152 C5 160 5 168 0 178 C-5 168 -5 160 0 152 Z" fill="url(#gold)" />
+    `;
+    $('lamps').appendChild(g);
+  }
+  lamp(150, 150, 1);
+  lamp(238, 70, 0.68);
+  lamp(1130, 150, 1);
+  lamp(1042, 70, 0.68);
+</script>
+</body>
+</html>

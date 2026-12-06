@@ -13,8 +13,17 @@ function webAppKeyboard(text = '📚 Testni ochish') {
 const BLOCKED_TEXT = "⛔ Sizga botdan foydalanish yopilgan. Ustozingizga murojaat qiling.";
 
 // Salomlashuv xabaridagi banner rasm (Mini App bilan birga saytdan beriladi: miniapp/public/bot)
-const WELCOME_IMAGE = '/bot/welcome.jpg?v=1';
+const WELCOME_IMAGE = '/bot/welcome.jpg?v=2';
 const CAPTION_LIMIT = 1024; // Telegram: rasm ostidagi yozuv uzunligi chegarasi
+const PHOTO_TIMEOUT_MS = 12000; // rasm shu vaqtda yuborilmasa — faqat matn yuboriladi
+
+function withTimeout(promise, ms) {
+  let timer;
+  const limit = new Promise((resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`${ms} ms ichida javob kelmadi`)), ms);
+  });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
 
 const BISMILLAH = 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ';
 const HADITH =
@@ -45,13 +54,15 @@ async function replyHtml(ctx, html, extra = {}) {
   }
 }
 
-// Banner rasm va uning ostida yozuv; rasm yuborilmasa — faqat yozuv
+// Banner rasm va uning ostida yozuv; rasm yuborilmasa — faqat yozuv.
+// Manzil oddiy matn ko'rinishida beriladi: rasmni Telegram o'zi yuklab oladi
+// ({ url } obyekti berilsa, Telegraf rasmni o'zi yuklab, qayta jo'natadi va serverda osilib qoladi).
 async function replyWithBanner(ctx, html, extra = {}) {
   if (config.webAppUrl && plainText(html).length <= CAPTION_LIMIT) {
     try {
-      return await ctx.replyWithPhoto(
-        { url: `${config.webAppUrl}${WELCOME_IMAGE}` },
-        { caption: html, parse_mode: 'HTML', ...extra },
+      return await withTimeout(
+        ctx.replyWithPhoto(`${config.webAppUrl}${WELCOME_IMAGE}`, { caption: html, parse_mode: 'HTML', ...extra }),
+        PHOTO_TIMEOUT_MS,
       );
     } catch (err) {
       console.error('Banner rasm yuborilmadi:', err.message);

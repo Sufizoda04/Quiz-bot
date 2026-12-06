@@ -4,5 +4,5 @@
 node_modules
 **/node_modules
 **/dist
-public
+/public
 prisma/seed-data.js

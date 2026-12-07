@@ -3,6 +3,8 @@ import usePoll from '../usePoll.js';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import Toggle from '../components/Toggle.jsx';
+import CourseCover from '../components/CourseCover.jsx';
+import { StarBadge } from '../components/Ornaments.jsx';
 import { api, go } from '../api.js';
 
 export function CourseForm({ initial, onSaved, onClose }) {
@@ -103,7 +105,7 @@ export default function Courses() {
         {data.map((c) => (
           <div key={c.id} className={c.isActive ? 'course-tile' : 'course-tile hidden'}>
             <div className="course-tile-top">
-              <span className="course-emoji">{c.emoji}</span>
+              <CourseCover course={c} size={54} />
               <span className={c.isActive ? 'tag ok' : 'tag'}>{c.isActive ? 'Faol' : 'Yashirin'}</span>
             </div>
             <h3>{c.title}</h3>
@@ -119,6 +121,14 @@ export default function Courses() {
                 <b>{c.grantCount}</b> ruxsat
               </span>
             </div>
+            <div className="tile-progress">
+              <span className="progress">
+                <i style={{ width: `${c.topicCount ? Math.round(((c.openTopicCount || 0) / c.topicCount) * 100) : 0}%` }} />
+              </span>
+              <span className="muted xs">
+                {c.openTopicCount || 0} / {c.topicCount} mavzu ochiq
+              </span>
+            </div>
             <div className="course-tile-actions">
               <button className="btn btn-primary btn-sm" onClick={() => go('courses', c.id)}>
                 Mavzular <Icon name="right" size={15} />
@@ -130,7 +140,9 @@ export default function Courses() {
           </div>
         ))}
         <button className="course-tile add" onClick={() => setForm('new')}>
-          <Icon name="plus" size={26} />
+          <StarBadge tone="plain" size={52}>
+            <Icon name="plus" size={22} />
+          </StarBadge>
           <span>Yangi darslik qo'shish</span>
         </button>
       </div>

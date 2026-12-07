@@ -3,8 +3,8 @@ import Modal from './Modal.jsx';
 import { api, formatDate, resultLabel } from '../api.js';
 
 const STATUS = {
-  correct: { cls: 'tag ok', label: "✅ To'g'ri" },
-  wrong: { cls: 'tag bad', label: '❌ Xato' },
+  correct: { cls: 'tag ok', label: "To'g'ri" },
+  wrong: { cls: 'tag bad', label: 'Xato' },
   pass: { cls: 'tag warn', label: '⏭ Pass' },
 };
 

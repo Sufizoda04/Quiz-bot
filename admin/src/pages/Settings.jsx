@@ -77,16 +77,16 @@ export default function Settings() {
           </div>
           <div className="code-display">
             <span>{s.accessCode}</span>
-            <button className="icon-btn" title="Nusxalash" onClick={() => copy(s.accessCode, '📋 Parol nusxalandi')}>
+            <button className="icon-btn" title="Nusxalash" onClick={() => copy(s.accessCode, 'Parol nusxalandi')}>
               <Icon name="copy" />
             </button>
           </div>
           <div className="form-row">
             <input className="grow mono" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s+/g, ''))} maxLength={32} placeholder="Yangi parol" />
-            <button className="btn btn-primary" disabled={busy || !code || code === s.accessCode} onClick={() => save({ accessCode: code }, '✅ Parol saqlandi')}>
+            <button className="btn btn-primary" disabled={busy || !code || code === s.accessCode} onClick={() => save({ accessCode: code }, 'Parol saqlandi')}>
               Saqlash
             </button>
-            <button className="btn" disabled={busy} onClick={() => save({ regenerateCode: true }, '🔄 Yangi parol yaratildi')}>
+            <button className="btn" disabled={busy} onClick={() => save({ regenerateCode: true }, 'Yangi parol yaratildi')}>
               <Icon name="refresh" /> Tasodifiy
             </button>
           </div>
@@ -104,7 +104,7 @@ export default function Settings() {
           </div>
           <pre className="invite">{invite}</pre>
           <div className="form-row">
-            <button className="btn btn-primary" onClick={() => copy(invite, '📋 Matn nusxalandi')}>
+            <button className="btn btn-primary" onClick={() => copy(invite, 'Matn nusxalandi')}>
               <Icon name="copy" /> Matnni nusxalash
             </button>
             {botLink && (
@@ -125,7 +125,7 @@ export default function Settings() {
             Bitta testdagi savollar soni
             <div className="form-row">
               <input type="number" min="0" max="100" value={perQuiz} onChange={(e) => setPerQuiz(e.target.value)} />
-              <button className="btn btn-primary" disabled={busy || Number(perQuiz) === s.questionsPerQuiz} onClick={() => save({ questionsPerQuiz: Number(perQuiz) }, '✅ Saqlandi')}>
+              <button className="btn btn-primary" disabled={busy || Number(perQuiz) === s.questionsPerQuiz} onClick={() => save({ questionsPerQuiz: Number(perQuiz) }, 'Saqlandi')}>
                 Saqlash
               </button>
             </div>

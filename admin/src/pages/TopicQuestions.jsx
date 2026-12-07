@@ -256,7 +256,7 @@ export default function TopicQuestions({ id }) {
           onClose={() => setBulk(false)}
           onSaved={(count) => {
             setBulk(false);
-            setNotice(`✅ ${count} ta savol qo'shildi`);
+            setNotice(`${count} ta savol qo'shildi`);
             setTimeout(() => setNotice(''), 5000);
             load();
           }}

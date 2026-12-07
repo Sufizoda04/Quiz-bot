@@ -1,4 +1,4 @@
-const PATHS = {
+export const PATHS = {
   grid: (
     <>
       <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
@@ -89,6 +89,33 @@ const PATHS = {
     </>
   ),
   skip: <path d="M5 5v14l9-7-9-7zM18 5v14" />,
+  trophy: (
+    <>
+      <path d="M8 21h8M12 17v4" />
+      <path d="M7 4h10v5a5 5 0 0 1-10 0V4z" />
+      <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
+    </>
+  ),
+  bookOpen: (
+    <>
+      <path d="M2.5 5.5c3.5-1.3 6.6-.8 9.5 1.6v13c-2.9-2.4-6-2.9-9.5-1.6v-13z" />
+      <path d="M21.5 5.5c-3.5-1.3-6.6-.8-9.5 1.6v13c2.9-2.4 6-2.9 9.5-1.6v-13z" />
+    </>
+  ),
+  sparkles: (
+    <>
+      <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" />
+      <path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </>
+  ),
+  phone: <path d="M7.5 3.5h9a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1.5-1.5zM10.5 17.5h3" />,
+  arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
 };
 
 export default function Icon({ name, size = 18, className, strokeWidth = 2 }) {

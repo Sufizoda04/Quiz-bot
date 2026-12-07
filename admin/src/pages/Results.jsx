@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import usePoll from '../usePoll.js';
+import Icon from '../components/Icon.jsx';
 import ResultModal from '../components/ResultModal.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { api, formatDate, go, resultLabel } from '../api.js';
@@ -40,8 +41,8 @@ export default function Results() {
                 <th>Sana</th>
                 <th>O'quvchi</th>
                 <th>Mavzu</th>
-                <th>✅</th>
-                <th>❌</th>
+                <th className="th-icon ok" title="To'g'ri"><Icon name="check" size={15} strokeWidth={2.4} /></th>
+                <th className="th-icon bad" title="Xato"><Icon name="x" size={15} strokeWidth={2.4} /></th>
                 <th>⏭</th>
                 <th>Natija</th>
                 <th>Token</th>

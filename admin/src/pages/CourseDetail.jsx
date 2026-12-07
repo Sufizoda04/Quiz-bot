@@ -6,6 +6,7 @@ import Toggle from '../components/Toggle.jsx';
 import { CourseForm } from './Courses.jsx';
 import { api, go, STATUS } from '../api.js';
 import Avatar from '../components/Avatar.jsx';
+import CourseCover from '../components/CourseCover.jsx';
 
 function TopicForm({ courseId, initial, nextNumber, onSaved, onClose }) {
   const [form, setForm] = useState({ number: initial?.number ?? nextNumber, title: initial?.title ?? '' });
@@ -205,7 +206,7 @@ export default function CourseDetail({ id }) {
       </button>
       <div className="page-head">
         <div className="title-with-emoji">
-          <span className="course-emoji lg">{course.emoji}</span>
+          <CourseCover course={course} size={64} />
           <div>
             <h1>{course.title}</h1>
             <p className="muted">
@@ -335,7 +336,7 @@ export default function CourseDetail({ id }) {
           onSaved={(r) => {
             setAccessId(null);
             setNotice(
-              `✅ Saqlandi: ${r.added} ta o'quvchiga ochildi, ${r.removed} ta yopildi${r.notified ? `, ${r.notified} ta xabar yuborildi` : ''}.`,
+              `Saqlandi: ${r.added} ta o'quvchiga ochildi, ${r.removed} ta yopildi${r.notified ? `, ${r.notified} ta xabar yuborildi` : ''}.`,
             );
             setTimeout(() => setNotice(''), 6000);
             reload();

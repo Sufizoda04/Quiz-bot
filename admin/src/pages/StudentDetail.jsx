@@ -14,8 +14,9 @@ export default function StudentDetail({ id }) {
   const [notice, setNotice] = useState('');
   const [resultId, setResultId] = useState(null);
 
-  const flash = (text) => {
-    setNotice(text);
+  // Bildirishnoma: { text, bad } — xato bo'lsa qizil ko'rinadi
+  const flash = (text, bad = false) => {
+    setNotice({ text, bad });
     setTimeout(() => setNotice(''), 5000);
   };
 
@@ -39,7 +40,7 @@ export default function StudentDetail({ id }) {
     setBusy(topic.id);
     try {
       const r = await api(`/students/${id}/access`, { method: 'PUT', body: { topicId: topic.id, open, notify } });
-      if (open && r.changed) flash(`🔓 «${topic.label}» ochildi${r.notified ? ' va o\'quvchiga xabar yuborildi' : ''}`);
+      if (open && r.changed) flash(`«${topic.label}» ochildi${r.notified ? ' va o\'quvchiga xabar yuborildi' : ''}`);
       await reload();
     } finally {
       setBusy(null);
@@ -50,10 +51,10 @@ export default function StudentDetail({ id }) {
     setBusy('next');
     try {
       const r = await api(`/students/${id}/open-next`, { method: 'POST', body: { courseId: course.id, notify } });
-      flash(`🔓 «${r.topic.label}: ${r.topic.title}» ochildi${r.notified ? ' va xabar yuborildi' : ''}`);
+      flash(`«${r.topic.label}: ${r.topic.title}» ochildi${r.notified ? ' va xabar yuborildi' : ''}`);
       await reload();
     } catch (e) {
-      flash(`⚠️ ${e.message}`);
+      flash(e.message, true);
     } finally {
       setBusy(null);
     }
@@ -79,7 +80,7 @@ export default function StudentDetail({ id }) {
             <span className={STATUS[s.status].cls}>{STATUS[s.status].label}</span>
           </div>
           <p className="muted">
-            {s.username ? `@${s.username} · ` : ''}Telegram ID: {s.telegramId} · 📱 {s.phone || "telefon yo'q"}
+            {s.username ? `@${s.username} · ` : ''}Telegram ID: {s.telegramId} · {s.phone ? `Tel: ${s.phone}` : "telefon yo'q"}
           </p>
           <p className="muted small">Qo'shilgan: {formatDate(s.createdAt)}</p>
         </div>
@@ -143,7 +144,7 @@ export default function StudentDetail({ id }) {
         </div>
       </div>
 
-      {notice && <div className="notice">{notice}</div>}
+      {notice && <div className={notice.bad ? 'notice bad' : 'notice'}>{notice.text}</div>}
 
       {course && (
         <section className="panel">
@@ -206,8 +207,8 @@ export default function StudentDetail({ id }) {
               <tr>
                 <th>Sana</th>
                 <th>Mavzu</th>
-                <th>✅</th>
-                <th>❌</th>
+                <th className="th-icon ok" title="To'g'ri"><Icon name="check" size={15} strokeWidth={2.4} /></th>
+                <th className="th-icon bad" title="Xato"><Icon name="x" size={15} strokeWidth={2.4} /></th>
                 <th>⏭</th>
                 <th>Natija</th>
                 <th>Token</th>

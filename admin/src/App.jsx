@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, getPassword, setPassword, parseRoute, go } from './api.js';
 import Icon from './components/Icon.jsx';
+import { Divider, HeroArt, Rosette, StarBadge } from './components/Ornaments.jsx';
+import { BISMILLAH, dailyHikmat } from './hikmat.js';
 import Dashboard from './pages/Dashboard.jsx';
 import Courses from './pages/Courses.jsx';
 import CourseDetail from './pages/CourseDetail.jsx';
@@ -22,6 +24,7 @@ function Login({ onLogin }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const hikmat = dailyHikmat();
 
   const submit = async (e) => {
     e.preventDefault();
@@ -41,19 +44,29 @@ function Login({ onLogin }) {
   return (
     <div className="login">
       <div className="login-art">
-        <div className="pattern" />
+        <HeroArt />
         <div className="login-brand">
-          <span className="brand-dot" /> Ilm yo'li
+          <StarBadge tone="gold" size={42}>
+            <Icon name="bookOpen" size={18} />
+          </StarBadge>
+          Ilm yo'li
         </div>
+        <p className="bismillah" lang="ar" dir="rtl">
+          {BISMILLAH}
+        </p>
         <h1>Ustoz paneli</h1>
-        <p>Darsliklar, mavzular, o'quvchilar va natijalarni bir joyda boshqaring.</p>
+        <p className="login-lead">Darsliklar, mavzular, o'quvchilar va natijalarni bir joyda boshqaring.</p>
+        <Divider className="light" />
+        <blockquote className="login-quote">
+          «{hikmat.text}»<span>Rasululloh (s.a.v.) · {hikmat.source}</span>
+        </blockquote>
       </div>
       <form className="login-card" onSubmit={submit}>
-        <div className="login-icon">
-          <Icon name="key" size={26} />
-        </div>
-        <h2>Kirish</h2>
-        <p className="muted small">Admin parolni kiriting</p>
+        <StarBadge tone="brand" size={64} className="login-icon">
+          <Icon name="key" size={24} />
+        </StarBadge>
+        <h2>Xush kelibsiz</h2>
+        <p className="muted small">Ustoz parolini kiriting</p>
         <input type="password" placeholder="Parol" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
         {error && <p className="error-text">{error}</p>}
         <button className="btn btn-primary" disabled={loading || !value}>
@@ -121,16 +134,18 @@ export default function App() {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <div className="pattern" />
+        <HeroArt rosette={false} />
+        <Rosette className="side-rosette" />
         <div className="brand">
-          <span className="brand-badge">
-            <Icon name="book" size={20} />
-          </span>
+          <StarBadge tone="gold" size={46}>
+            <Icon name="bookOpen" size={20} />
+          </StarBadge>
           <div>
             <b>Ilm yo'li</b>
             <small>Ustoz paneli</small>
           </div>
         </div>
+        <Divider className="light side-divider" />
         <nav>
           {NAV.map((n) => (
             <button key={n.id} className={active === n.id ? 'nav-link active' : 'nav-link'} onClick={() => go(n.id)}>
@@ -138,6 +153,12 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <div className="side-dua">
+          <p className="arabic" lang="ar" dir="rtl">
+            رَبِّ زِدْنِي عِلْمًا
+          </p>
+          <span>«Robbim, ilmimni ziyoda qil» · Toha surasi, 114</span>
+        </div>
         <button
           className="nav-link logout"
           onClick={() => {

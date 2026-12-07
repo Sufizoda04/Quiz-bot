@@ -68,7 +68,7 @@ export default function Students() {
                 <th>Telefon</th>
                 <th>Holat</th>
                 <th>Token</th>
-                <th>✅ / ❌ / ⏭</th>
+                <th>To'g'ri / Xato / Pass</th>
                 <th>Testlar</th>
                 <th>Qo'shilgan</th>
                 <th />

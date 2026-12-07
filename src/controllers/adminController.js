@@ -96,17 +96,21 @@ async function login(req, res) {
 }
 
 async function stats(req, res) {
-  const [students, active, pending, blocked, results, questions, courses, topics, tokens] = await Promise.all([
-    prisma.student.count(),
-    prisma.student.count({ where: { isApproved: true, isBlocked: false } }),
-    prisma.student.count({ where: { isApproved: false, isBlocked: false } }),
-    prisma.student.count({ where: { isBlocked: true } }),
-    prisma.quizResult.count(),
-    prisma.question.count(),
-    prisma.course.count(),
-    prisma.topic.count(),
-    prisma.student.aggregate({ _sum: { totalTokens: true } }),
-  ]);
+  const [students, active, pending, blocked, results, questions, courses, topics, openTopics, tokens, questionsPerQuiz] =
+    await Promise.all([
+      prisma.student.count(),
+      prisma.student.count({ where: { isApproved: true, isBlocked: false } }),
+      prisma.student.count({ where: { isApproved: false, isBlocked: false } }),
+      prisma.student.count({ where: { isBlocked: true } }),
+      prisma.quizResult.count(),
+      prisma.question.count(),
+      prisma.course.count(),
+      prisma.topic.count(),
+      // Kamida bitta o'quvchiga (yoki hammaga) ochilgan mavzular — Bosh paneldagi "Birinchi qadamlar" uchun
+      prisma.topic.count({ where: { OR: [{ openForAll: true }, { access: { some: {} } }] } }),
+      prisma.student.aggregate({ _sum: { totalTokens: true } }),
+      Setting.getQuestionsPerQuiz(),
+    ]);
   res.json({
     students,
     active,
@@ -116,6 +120,8 @@ async function stats(req, res) {
     questions,
     courses,
     topics,
+    openTopics,
+    questionsPerQuiz,
     totalTokens: tokens._sum.totalTokens || 0,
   });
 }
@@ -136,6 +142,8 @@ async function courses(req, res) {
       topicCount: c.topics.length,
       questionCount: c.topics.reduce((sum, t) => sum + t._count.questions, 0),
       openForAllCount: c.topics.filter((t) => t.openForAll).length,
+      // hammaga yoki kamida bitta o'quvchiga ochilgan mavzular
+      openTopicCount: c.topics.filter((t) => t.openForAll || t._count.access > 0).length,
       grantCount: c.topics.reduce((sum, t) => sum + t._count.access, 0),
     })),
   });

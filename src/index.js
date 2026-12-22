@@ -100,7 +100,7 @@ async function activeWebhookUrl() {
 }
 
 async function main() {
-  await prisma.$connect();
+  await prisma.$queryRaw`SELECT 1`; // baza uxlab qolgan bo'lsa, uyg'onguncha kutiladi
   console.log('✅ PostgreSQL (Neon) bazasiga ulandi');
 
   await listen();

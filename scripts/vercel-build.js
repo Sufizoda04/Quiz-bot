@@ -12,11 +12,23 @@ function run(cmd) {
   execSync(cmd, { stdio: 'inherit', cwd: root });
 }
 
+// Baza uxlab qolgan bo'lsa, birinchi urinish uni uyg'otadi, keyingisi ulanadi
+function runWithRetry(cmd, attempts) {
+  for (let i = 1; ; i += 1) {
+    try {
+      return run(cmd);
+    } catch (err) {
+      if (i >= attempts) throw err;
+      console.log(`\n⏳ Bajarilmadi, 3 soniyadan keyin qayta urinish (${i + 1}/${attempts})`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+    }
+  }
+}
+
 run('npx prisma generate');
 if (isProduction) {
-  // Baza uxlab qolgan bo'lsa, uyg'onguncha kutiladi (aks holda deploy to'xtab qoladi)
   if (process.env.DIRECT_URL) process.env.DIRECT_URL = withWakeUpTime(process.env.DIRECT_URL);
-  run('npx prisma migrate deploy');
+  runWithRetry('npx prisma migrate deploy', 3);
 }
 run('npm run build --prefix miniapp');
 run('npm run build --prefix admin');

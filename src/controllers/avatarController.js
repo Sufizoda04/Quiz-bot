@@ -23,29 +23,21 @@ function avatarUrl(studentId) {
   return studentId ? `/api/avatar/${studentId}?s=${sign(studentId)}` : null;
 }
 
-const bootedAt = Date.now();
-
 // GET /api/avatar/:id?s=imzo[&w=lg]
 async function avatar(req, res) {
   const startedAt = Date.now();
-  let dbMs = 0;
-  // Vaqtincha: so'rov qayerda sekinlashishini ko'rish uchun (baza, jami, server yoshi — ikki xil soat bo'yicha)
-  const timing = () => res.set('Server-Timing', [`db;dur=${dbMs}`, `total;dur=${Date.now() - startedAt}`,
-    `up;dur=${Math.round(process.uptime() * 1000)}`, `age;dur=${Date.now() - bootedAt}`].join(', '));
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0 || !safeEqual(req.query.s || '', sign(id))) {
     return res.status(404).end();
   }
   // Vaqtinchalik xato keshlanmaydi — aks holda o'quvchining rasmi bir soatgacha ko'rinmay qolardi
   const noPhoto = (temporary) => {
-    timing();
     res.set('Cache-Control', temporary ? 'no-store' : 'public, max-age=1800, s-maxage=3600');
     return res.status(404).end();
   };
 
   try {
     const student = await prisma.student.findUnique({ where: { id }, select: { telegramId: true } });
-    dbMs = Date.now() - startedAt;
     if (!student) return noPhoto();
 
     const photos = await bot.telegram.getUserProfilePhotos(Number(student.telegramId), 0, 1);
@@ -59,7 +51,6 @@ async function avatar(req, res) {
     if (!response.ok) return noPhoto(true);
 
     const body = Buffer.from(await response.arrayBuffer());
-    timing();
     res.set('Content-Type', 'image/jpeg');
     res.set('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
     return res.send(body);

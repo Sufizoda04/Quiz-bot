@@ -1,8 +1,7 @@
-// Neon bazasi bir necha daqiqa ishlatilmasa "uxlab" qoladi, birinchi ulanish uni uyg'otadi va bu bir necha
-// soniya oladi. Prisma odatda 5 soniya kutadi va yetmay qolsa, foydalanuvchiga xato chiqadi.
-// Shuning uchun kutish vaqti uzaytiriladi (Vercel funksiyasining 30 soniyalik chegarasidan kichik bo'lsin).
-const CONNECT_TIMEOUT_SEC = 20;
-const POOL_TIMEOUT_SEC = 25; // ulanishni navbatda kutish — ulanish vaqtidan uzunroq bo'lishi shart
+// Uxlab qolgan Neon bazasi bir necha soniyada uyg'onadi, Prisma esa odatda ulanishni 5 soniya kutadi.
+// Kutish vaqti uzaytiriladi; ulanish rad etilsa, qayta urinish — connection.js va vercel-build.js da.
+const CONNECT_TIMEOUT_SEC = 10;
+const POOL_TIMEOUT_SEC = 15; // ulanishni navbatda kutish — ulanish vaqtidan uzunroq bo'lishi shart
 
 function withWakeUpTime(databaseUrl) {
   const url = (databaseUrl || '').trim();

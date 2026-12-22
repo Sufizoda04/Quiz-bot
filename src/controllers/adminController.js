@@ -107,7 +107,6 @@ async function stats(req, res) {
     topics,
     openTopics,
     tokens,
-    questionsPerQuiz,
     passPercent,
   ] = await Promise.all([
     prisma.student.count(),
@@ -121,7 +120,6 @@ async function stats(req, res) {
     // Kamida bitta o'quvchiga (yoki hammaga) ochilgan mavzular — Bosh paneldagi "Birinchi qadamlar" uchun
     prisma.topic.count({ where: { OR: [{ openForAll: true }, { access: { some: {} } }] } }),
     prisma.student.aggregate({ _sum: { totalTokens: true } }),
-    Setting.getQuestionsPerQuiz(),
     Setting.getPassPercent(),
   ]);
   res.json({
@@ -134,7 +132,6 @@ async function stats(req, res) {
     courses,
     topics,
     openTopics,
-    questionsPerQuiz,
     passPercent,
     totalTokens: tokens._sum.totalTokens || 0,
   });

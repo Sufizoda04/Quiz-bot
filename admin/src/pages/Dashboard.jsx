@@ -125,13 +125,6 @@ export default function Dashboard() {
       onClick: () => go('courses'),
     },
     {
-      title: 'Savollar sonini belgilang',
-      text: "Bir testda nechta savol tushishini Sozlamalarda qo'ying (masalan, 15–20).",
-      done: stats.questionsPerQuiz > 0,
-      action: 'Sozlamalar',
-      onClick: () => go('settings'),
-    },
-    {
       title: "O'quvchilarni taklif qiling",
       text: 'Sozlamalardagi tayyor matnni (bot manzili va kirish paroli) guruhingizga yuboring.',
       done: stats.active > 0,
@@ -173,7 +166,7 @@ export default function Dashboard() {
               <h3>
                 <Icon name="sparkles" size={18} /> Birinchi qadamlar
               </h3>
-              <p className="muted small">O'quvchilar test ishlay boshlashi uchun shu uch ishni bajaring</p>
+              <p className="muted small">O'quvchilar test ishlay boshlashi uchun shu ikki ishni bajaring</p>
             </div>
             <span className="tag warn">{stepsLeft} ta qadam qoldi</span>
           </div>

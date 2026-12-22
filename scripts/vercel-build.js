@@ -2,6 +2,7 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { withWakeUpTime } = require('../src/database/url');
 
 const root = path.join(__dirname, '..');
 const isProduction = process.env.VERCEL_ENV === 'production';
@@ -12,7 +13,11 @@ function run(cmd) {
 }
 
 run('npx prisma generate');
-if (isProduction) run('npx prisma migrate deploy');
+if (isProduction) {
+  // Baza uxlab qolgan bo'lsa, uyg'onguncha kutiladi (aks holda deploy to'xtab qoladi)
+  if (process.env.DIRECT_URL) process.env.DIRECT_URL = withWakeUpTime(process.env.DIRECT_URL);
+  run('npx prisma migrate deploy');
+}
 run('npm run build --prefix miniapp');
 run('npm run build --prefix admin');
 

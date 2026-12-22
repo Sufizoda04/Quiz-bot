@@ -55,7 +55,8 @@ Yoki **start.bat** faylini ikki marta bosing. Ustoz paneli: http://localhost:300
 
 ## Ustoz uchun
 
-- **Hadislar (ochish)** — hadisni darsda o'tgach «Ochish» tugmasini bosing, o'quvchilarda test paydo bo'ladi.
+- **Darsliklar → «Ruxsat»** — birinchi mavzuni oching. Keyingi mavzular testdan 90% va undan yuqori olgan o'quvchiga avtomatik ochiladi; istalgan mavzuni qo'lda ham ochish mumkin.
+- **Sozlamalar** — botga kirish paroli, bitta testdagi savollar soni, keyingi mavzu uchun kerakli foiz.
 - **Natijalar / O'quvchilar** — kim, qachon, nechta to'g'ri / xato / pass, token. Qatorni bossangiz har bir savol bo'yicha javoblar ko'rinadi.
 - **Savollar** — qo'shish, tahrirlash, o'chirish.
 
@@ -63,6 +64,7 @@ Yoki **start.bat** faylini ikki marta bosing. Ustoz paneli: http://localhost:300
 
 - Har bir savolga 15 soniya, vaqt tugasa — Pass.
 - To'g'ri javob — +5 token (faqat hadis testini birinchi ishlaganda; `TOKENS_ONLY_FIRST_ATTEMPT=false` qilinsa har safar beriladi).
+- Testdan 90% va undan yuqori — keyingi mavzu ochiladi. Kam bo'lsa, xohlagancha qayta topshiriladi.
 - Testni yarim yo'lda tashlab ketilsa, qolgan savollar Pass bo'lib saqlanadi.
 
 ## Eslatma

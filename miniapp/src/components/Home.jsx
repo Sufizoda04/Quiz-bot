@@ -28,7 +28,7 @@ export function CourseCard({ c, onClick, large = false }) {
             <Icon name="lock" size={13} /> {c.openCount} ochiq
           </span>
           <span>
-            <Icon name="checkCircle" size={13} /> {c.doneCount} ishlangan
+            <Icon name="checkCircle" size={13} /> {c.doneCount} o'tilgan
           </span>
         </span>
         <span className="progress-line">
@@ -84,6 +84,7 @@ export default function Home({ me, courses, board, onStart, onOpenCourse, onTab 
   const myRank = board && board.me;
   const quote = dailyQuote();
   const qn = cont ? quizSize(cont.next.questionCount, st) : 0;
+  const retry = Boolean(cont) && cont.next.bestScore !== null; // ishlangan, lekin foiz yetmagan
 
   return (
     <>
@@ -113,7 +114,7 @@ export default function Home({ me, courses, board, onStart, onOpenCourse, onTab 
       {cont ? (
         <section className="card continue">
           <span className="eyebrow gold">
-            <Icon name="sparkles" size={14} /> Navbatdagi mavzu
+            <Icon name={retry ? 'refresh' : 'sparkles'} size={14} /> {retry ? 'Qayta topshiring' : 'Navbatdagi mavzu'}
           </span>
           <div className="continue-main">
             <CourseCover course={cont} size={58} />
@@ -131,12 +132,18 @@ export default function Home({ me, courses, board, onStart, onOpenCourse, onTab 
             <span>
               <Icon name="clock" size={15} /> ~{minutesFor(qn, st.timeLimit)} daqiqa
             </span>
-            <span>
-              <Coin size={15} /> {qn * st.tokensPerCorrect} gacha
-            </span>
+            {retry ? (
+              <span>
+                <Icon name="target" size={15} /> Natija: {cont.next.bestScore}% · {st.passPercent}% kerak
+              </span>
+            ) : (
+              <span>
+                <Coin size={15} /> {qn * st.tokensPerCorrect} gacha
+              </span>
+            )}
           </div>
           <button className="btn btn-gold btn-lg btn-block" onClick={() => onStart(cont.next.id)}>
-            <Icon name="play" size={18} /> Testni boshlash
+            <Icon name={retry ? 'refresh' : 'play'} size={18} /> {retry ? 'Qayta topshirish' : 'Testni boshlash'}
           </button>
         </section>
       ) : (
@@ -219,29 +226,53 @@ export default function Home({ me, courses, board, onStart, onOpenCourse, onTab 
       {rules && (
         <Sheet onClose={() => setRules(false)}>
           <h2>Qoidalar</h2>
+          {/* matn <span> ichida: aks holda qalin so'zlar alohida ustunga bo'linib ketadi */}
           <ul className="rules">
             <li>
-              <Icon name="clock" size={18} /> Har bir savolga <b>{st.timeLimit} soniya</b> beriladi.
+              <Icon name="clock" size={18} />
+              <span>
+                Har bir savolga <b>{st.timeLimit} soniya</b> beriladi.
+              </span>
             </li>
             <li>
-              <Icon name="checkCircle" size={18} /> To'g'ri javob — <b>+{st.tokensPerCorrect} token</b>.
+              <Icon name="checkCircle" size={18} />
+              <span>
+                To'g'ri javob — <b>+{st.tokensPerCorrect} token</b>.
+              </span>
             </li>
             <li>
-              <Icon name="xCircle" size={18} /> Xato javob — 0 token.
+              <Icon name="xCircle" size={18} />
+              <span>Xato javob — 0 token.</span>
             </li>
             <li>
-              <Icon name="skip" size={18} /> Vaqt tugasa — savol avtomatik <b>Pass</b> bo'ladi.
+              <Icon name="skip" size={18} />
+              <span>
+                Vaqt tugasa — savol avtomatik <b>Pass</b> bo'ladi.
+              </span>
             </li>
             <li>
-              <Icon name="lock" size={18} /> Mavzular ustoz sizga ruxsat bergach ochiladi.
+              <Icon name="unlock" size={18} />
+              <span>
+                Testdan <b>{st.passPercent}%</b> va undan yuqori olsangiz, keyingi mavzu avtomatik ochiladi.
+              </span>
+            </li>
+            <li>
+              <Icon name="refresh" size={18} />
+              <span>
+                {st.passPercent}% dan kam bo'lsa, mavzuni takrorlab, <b>xohlagancha</b> qayta topshirasiz.
+              </span>
             </li>
             {st.tokensOnlyFirstAttempt && (
               <li>
-                <Icon name="refresh" size={18} /> Token har bir mavzuni <b>birinchi</b> ishlaganda beriladi.
+                <Icon name="star" size={18} />
+                <span>
+                  Token har bir mavzuni <b>birinchi</b> ishlaganda beriladi.
+                </span>
               </li>
             )}
             <li>
-              <Icon name="trophy" size={18} /> Reyting umumiy tokenlar bo'yicha tuziladi.
+              <Icon name="trophy" size={18} />
+              <span>Reyting umumiy tokenlar bo'yicha tuziladi.</span>
             </li>
           </ul>
           <button className="btn btn-primary btn-block" onClick={() => setRules(false)}>

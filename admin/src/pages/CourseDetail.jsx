@@ -95,7 +95,13 @@ export function TopicAccessModal({ topicId, onClose, onSaved }) {
     try {
       const r = await api(`/topics/${topicId}/access`, {
         method: 'PUT',
-        body: { openForAll, studentIds: [...selected], notify },
+        body: {
+          openForAll,
+          studentIds: [...selected],
+          // oyna ochilgandagi ruxsatlar: shu orada testdan o'tib, mavzusi ochilganlar yopilib qolmasligi uchun
+          knownIds: data.students.filter((s) => s.hasAccess).map((s) => s.id),
+          notify,
+        },
       });
       onSaved(r);
     } catch (err) {
@@ -196,7 +202,7 @@ export default function CourseDetail({ id }) {
 
   if (error) return <p className="error-text">{error}</p>;
   if (!data) return <div className="spinner" />;
-  const { course, topics, activeStudents } = data;
+  const { course, topics, activeStudents, passPercent } = data;
   const nextNumber = topics.length ? Math.max(...topics.map((t) => t.number)) + 1 : 0;
 
   return (
@@ -228,8 +234,9 @@ export default function CourseDetail({ id }) {
       <div className="hint-box">
         <Icon name="unlock" size={18} />
         <p>
-          Mavzuni darsda o'tgach, <b>«Ruxsat»</b> tugmasi orqali kerakli o'quvchilarga oching. Har bir o'quvchiga alohida ochish
-          mumkin — kim oldinda bo'lsa, unga keyingi mavzuni ochib berasiz. O'quvchiga bot orqali xabar boradi.
+          Birinchi mavzuni <b>«Ruxsat»</b> tugmasi orqali oching (masalan, hammaga). Testdan <b>{passPercent}%</b> va undan yuqori
+          olgan o'quvchiga keyingi mavzu <b>avtomatik ochiladi</b>, kam olganlar qayta topshiradi. Istalgan mavzuni «Ruxsat»
+          orqali o'zingiz ham ochishingiz mumkin.
         </p>
       </div>
       {notice && <div className="notice">{notice}</div>}

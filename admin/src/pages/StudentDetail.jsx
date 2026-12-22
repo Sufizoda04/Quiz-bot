@@ -3,7 +3,7 @@ import usePoll from '../usePoll.js';
 import Icon from '../components/Icon.jsx';
 import Toggle from '../components/Toggle.jsx';
 import ResultModal from '../components/ResultModal.jsx';
-import { api, formatDate, go, resultLabel, STATUS } from '../api.js';
+import { api, formatDate, go, resultLabel, scoreClass, STATUS } from '../api.js';
 import Avatar from '../components/Avatar.jsx';
 
 export default function StudentDetail({ id }) {
@@ -62,7 +62,7 @@ export default function StudentDetail({ id }) {
 
   if (error) return <p className="error-text">{error}</p>;
   if (!data) return <div className="spinner" />;
-  const { student: s, results, courses } = data;
+  const { student: s, results, courses, passPercent } = data;
   const course = courses.find((c) => c.id === courseId) || courses.find((c) => c.isActive) || courses[0];
   const openCount = course ? course.topics.filter((t) => t.openForAll || t.granted).length : 0;
 
@@ -152,7 +152,8 @@ export default function StudentDetail({ id }) {
             <div>
               <h3>Mavzularga ruxsat</h3>
               <p className="muted small">
-                Shu o'quvchiga alohida ochiladi. {openCount} / {course.topics.length} mavzu ochiq.
+                {openCount} / {course.topics.length} mavzu ochiq. Testdan {passPercent}% va undan yuqori olsa, keyingi mavzu avtomatik
+                ochiladi.
               </p>
             </div>
             <div className="head-actions">
@@ -188,7 +189,7 @@ export default function StudentDetail({ id }) {
                   </span>
                   {t.openForAll && <span className="tag ok">Hammaga ochiq</span>}
                   {!t.questionCount && <span className="tag">Savol yo'q</span>}
-                  {t.progress && <span className={`score ${t.progress.bestScore >= 70 ? 'ok' : t.progress.bestScore >= 40 ? 'mid' : 'bad'}`}>{t.progress.bestScore}%</span>}
+                  {t.progress && <span className={scoreClass(t.progress.bestScore, passPercent)}>{t.progress.bestScore}%</span>}
                 </div>
               );
             })}
@@ -228,7 +229,7 @@ export default function StudentDetail({ id }) {
                   <td>{r.wrongCount}</td>
                   <td>{r.passCount}</td>
                   <td>
-                    <span className={`score ${r.score >= 70 ? 'ok' : r.score >= 40 ? 'mid' : 'bad'}`}>{r.score}%</span>
+                    <span className={scoreClass(r.score, passPercent)}>{r.score}%</span>
                   </td>
                   <td className="gold-text">
                     +{r.tokensEarned}

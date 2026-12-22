@@ -38,6 +38,12 @@ export const PATHS = {
       <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
     </>
   ),
+  unlock: (
+    <>
+      <rect x="4.5" y="11" width="15" height="10" rx="2.5" />
+      <path d="M8 11V7.5a4 4 0 0 1 7.7-1.5" />
+    </>
+  ),
   check: <path d="M5 12.5 10 17l9-10" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   checkCircle: (

@@ -12,8 +12,8 @@ import { LevelCard } from './Home.jsx';
 import { api, avatarLg, formatDate, resultLabel, tgPhoto } from '../api.js';
 import { levelOf } from '../levels.js';
 
-function scoreColor(score) {
-  if (score >= 70) return 'var(--ok)';
+function scoreColor(score, passPercent) {
+  if (score >= passPercent) return 'var(--ok)';
   if (score >= 40) return 'var(--gold)';
   return 'var(--bad)';
 }
@@ -119,7 +119,7 @@ export default function Profile({ me, courses, onOpenCourse, onStartTopic }) {
         {history &&
           history.map((r) => (
             <button key={r.id} className="history-row" onClick={() => openDetail(r.id)}>
-              <Ring value={r.score / 100} size={50} stroke={5} color={scoreColor(r.score)}>
+              <Ring value={r.score / 100} size={50} stroke={5} color={scoreColor(r.score, me.settings.passPercent)}>
                 <b className="ring-pct num">{r.score}</b>
               </Ring>
               <span className="grow">

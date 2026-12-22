@@ -102,6 +102,11 @@ export function avatarLg(url) {
   return url ? `${url}&w=lg` : null;
 }
 
+// Mavzudan yetarli foiz bilan o'tilganmi (shunda keyingi mavzu ochiladi)
+export function isPassed(topic, settings) {
+  return Boolean(topic.progress) && topic.progress.bestScore >= settings.passPercent;
+}
+
 // Bitta testdagi savollar soni (ustoz sozlamasi: 0 — mavzudagi barcha savollar)
 export function quizSize(count, settings) {
   const limit = settings && settings.questionsPerQuiz;

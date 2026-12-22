@@ -96,21 +96,34 @@ async function login(req, res) {
 }
 
 async function stats(req, res) {
-  const [students, active, pending, blocked, results, questions, courses, topics, openTopics, tokens, questionsPerQuiz] =
-    await Promise.all([
-      prisma.student.count(),
-      prisma.student.count({ where: { isApproved: true, isBlocked: false } }),
-      prisma.student.count({ where: { isApproved: false, isBlocked: false } }),
-      prisma.student.count({ where: { isBlocked: true } }),
-      prisma.quizResult.count(),
-      prisma.question.count(),
-      prisma.course.count(),
-      prisma.topic.count(),
-      // Kamida bitta o'quvchiga (yoki hammaga) ochilgan mavzular — Bosh paneldagi "Birinchi qadamlar" uchun
-      prisma.topic.count({ where: { OR: [{ openForAll: true }, { access: { some: {} } }] } }),
-      prisma.student.aggregate({ _sum: { totalTokens: true } }),
-      Setting.getQuestionsPerQuiz(),
-    ]);
+  const [
+    students,
+    active,
+    pending,
+    blocked,
+    results,
+    questions,
+    courses,
+    topics,
+    openTopics,
+    tokens,
+    questionsPerQuiz,
+    passPercent,
+  ] = await Promise.all([
+    prisma.student.count(),
+    prisma.student.count({ where: { isApproved: true, isBlocked: false } }),
+    prisma.student.count({ where: { isApproved: false, isBlocked: false } }),
+    prisma.student.count({ where: { isBlocked: true } }),
+    prisma.quizResult.count(),
+    prisma.question.count(),
+    prisma.course.count(),
+    prisma.topic.count(),
+    // Kamida bitta o'quvchiga (yoki hammaga) ochilgan mavzular — Bosh paneldagi "Birinchi qadamlar" uchun
+    prisma.topic.count({ where: { OR: [{ openForAll: true }, { access: { some: {} } }] } }),
+    prisma.student.aggregate({ _sum: { totalTokens: true } }),
+    Setting.getQuestionsPerQuiz(),
+    Setting.getPassPercent(),
+  ]);
   res.json({
     students,
     active,
@@ -122,6 +135,7 @@ async function stats(req, res) {
     topics,
     openTopics,
     questionsPerQuiz,
+    passPercent,
     totalTokens: tokens._sum.totalTokens || 0,
   });
 }
@@ -169,13 +183,15 @@ async function deleteCourse(req, res) {
 async function courseTopics(req, res) {
   const course = await Course.findCourse(idParam(req));
   if (!course) return notFound(res, 'Darslik');
-  const [topics, activeStudents] = await Promise.all([
+  const [topics, activeStudents, passPercent] = await Promise.all([
     Course.listTopics(course.id),
     prisma.student.count({ where: { isApproved: true, isBlocked: false } }),
+    Setting.getPassPercent(),
   ]);
   return res.json({
     course,
     activeStudents,
+    passPercent,
     topics: topics.map((t) => ({
       id: t.id,
       number: t.number,
@@ -228,16 +244,19 @@ async function topicAccess(req, res) {
   });
 }
 
+function idList(value) {
+  return [...new Set(value.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+}
+
 async function updateTopicAccess(req, res) {
   const topic = await Course.findTopic(idParam(req));
   if (!topic) return notFound(res, 'Mavzu');
   const openForAll = Boolean(req.body.openForAll);
-  const studentIds = Array.isArray(req.body.studentIds)
-    ? [...new Set(req.body.studentIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))]
-    : [];
+  const studentIds = Array.isArray(req.body.studentIds) ? idList(req.body.studentIds) : [];
+  const knownIds = Array.isArray(req.body.knownIds) ? idList(req.body.knownIds) : null;
   const notify = req.body.notify !== false;
 
-  const change = await Course.setTopicAccess(topic.id, { openForAll, studentIds });
+  const change = await Course.setTopicAccess(topic.id, { openForAll, studentIds, knownIds });
 
   let notified = 0;
   if (notify) {
@@ -266,7 +285,7 @@ async function studentDetail(req, res) {
   const id = idParam(req);
   const student = await Student.findById(id);
   if (!student) return notFound(res, "O'quvchi");
-  const [rank, results, courseList, granted, progress] = await Promise.all([
+  const [rank, results, courseList, granted, progress, passPercent] = await Promise.all([
     Student.getRank(id),
     QuizResult.findByStudent(id),
     prisma.course.findMany({
@@ -275,8 +294,10 @@ async function studentDetail(req, res) {
     }),
     Course.grantedTopicIds(id),
     QuizResult.progressByStudent(id),
+    Setting.getPassPercent(),
   ]);
   return res.json({
+    passPercent,
     student: {
       ...student,
       name: Student.displayName(student),
@@ -354,8 +375,9 @@ async function openNextForStudent(req, res) {
 // ---------- Natijalar ----------
 
 async function results(req, res) {
-  const list = await QuizResult.findAll();
+  const [list, passPercent] = await Promise.all([QuizResult.findAll(), Setting.getPassPercent()]);
   res.json({
+    passPercent,
     results: list.map((r) => ({ ...r, studentName: Student.displayName(r.student), studentAvatar: avatarUrl(r.studentId) })),
   });
 }
@@ -409,7 +431,11 @@ async function bulkQuestions(req, res) {
 // ---------- Sozlamalar ----------
 
 async function settings(req, res) {
-  const [accessCode, questionsPerQuiz] = await Promise.all([Setting.getAccessCode(), Setting.getQuestionsPerQuiz()]);
+  const [accessCode, questionsPerQuiz, passPercent] = await Promise.all([
+    Setting.getAccessCode(),
+    Setting.getQuestionsPerQuiz(),
+    Setting.getPassPercent(),
+  ]);
   let botUsername = null;
   try {
     botUsername = (bot.botInfo || (await bot.telegram.getMe())).username;
@@ -419,6 +445,7 @@ async function settings(req, res) {
   res.json({
     accessCode,
     questionsPerQuiz,
+    passPercent,
     botUsername,
     webAppUrl: config.webAppUrl,
     tokensPerCorrect: config.tokensPerCorrect,
@@ -429,12 +456,13 @@ async function settings(req, res) {
   });
 }
 
-// PUT /settings { accessCode?, regenerateCode?, questionsPerQuiz? }
+// PUT /settings { accessCode?, regenerateCode?, questionsPerQuiz?, passPercent? }
 async function updateSettings(req, res) {
   const out = {};
   if (req.body.regenerateCode) out.accessCode = await Setting.regenerateAccessCode();
   else if (req.body.accessCode !== undefined) out.accessCode = await Setting.setAccessCode(req.body.accessCode);
   if (req.body.questionsPerQuiz !== undefined) out.questionsPerQuiz = await Setting.setQuestionsPerQuiz(req.body.questionsPerQuiz);
+  if (req.body.passPercent !== undefined) out.passPercent = await Setting.setPassPercent(req.body.passPercent);
   res.json({ ok: true, ...out });
 }
 

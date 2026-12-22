@@ -7,6 +7,7 @@ export default function Settings() {
   const [error, setError] = useState('');
   const [code, setCode] = useState('');
   const [perQuiz, setPerQuiz] = useState(0);
+  const [passPercent, setPassPercent] = useState(90);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -16,6 +17,7 @@ export default function Settings() {
       setS(d);
       setCode(d.accessCode);
       setPerQuiz(d.questionsPerQuiz);
+      setPassPercent(d.passPercent);
     } catch (e) {
       setError(e.message);
     }
@@ -130,6 +132,19 @@ export default function Settings() {
               </button>
             </div>
             <small className="muted">0 — mavzudagi barcha savollar. Masalan 15 yozsangiz, har safar mavzudan tasodifiy 15 ta savol tushadi.</small>
+          </label>
+          <label className="field">
+            Keyingi mavzu ochilishi uchun natija (%)
+            <div className="form-row">
+              <input type="number" min="1" max="100" value={passPercent} onChange={(e) => setPassPercent(e.target.value)} />
+              <button className="btn btn-primary" disabled={busy || Number(passPercent) === s.passPercent} onClick={() => save({ passPercent: Number(passPercent) }, 'Saqlandi')}>
+                Saqlash
+              </button>
+            </div>
+            <small className="muted">
+              Testdan shuncha yoki undan yuqori foiz olgan o'quvchiga keyingi mavzu avtomatik ochiladi. Kam olganlar qayta
+              topshiradi. O'zgartirsangiz, shundan keyingi testlarga qo'llanadi.
+            </small>
           </label>
           <div className="info-rows">
             <div>

@@ -178,13 +178,18 @@ export default function App() {
 
   if (stage === 'result' && result) {
     return (
-      <Result
-        result={result}
-        onHome={() => backToMain({ tab: 'home' })}
-        onRating={() => backToMain({ tab: 'rating' })}
-        onCourse={courseId ? () => backToMain({ course: true }) : null}
-        onRetry={() => startQuiz(result.topicId)}
-      />
+      <>
+        <Result
+          result={result}
+          busy={starting}
+          onHome={() => backToMain({ tab: 'home' })}
+          onRating={() => backToMain({ tab: 'rating' })}
+          onCourse={courseId ? () => backToMain({ course: true }) : null}
+          onRetry={() => startQuiz(result.topicId)}
+          onNext={() => startQuiz(result.next.id)}
+        />
+        {toast && <div className="toast">{toast}</div>}
+      </>
     );
   }
 
@@ -203,7 +208,7 @@ export default function App() {
           {tab === 'home' && (
             <Home me={me} courses={courses} board={board} onStart={startQuiz} onOpenCourse={openCourse} onTab={changeTab} />
           )}
-          {tab === 'courses' && <Courses courses={courses} onOpenCourse={openCourse} />}
+          {tab === 'courses' && <Courses courses={courses} settings={me.settings} onOpenCourse={openCourse} />}
           {tab === 'rating' && <Leaderboard board={board} />}
           {tab === 'profile' && (
             <Profile me={me} courses={courses} onOpenCourse={openCourse} onStartTopic={startQuiz} />

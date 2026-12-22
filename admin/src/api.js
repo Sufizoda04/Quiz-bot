@@ -53,6 +53,11 @@ export function resultLabel(r) {
   return r.topicNumber != null ? `${r.topicNumber}-hadis` : '—';
 }
 
+// Natija rangi: yashil — o'tgan (keyingi mavzu ochiladigan foiz), sariq — o'rtacha, qizil — past
+export function scoreClass(score, passPercent) {
+  return `score ${score >= passPercent ? 'ok' : score >= 40 ? 'mid' : 'bad'}`;
+}
+
 export function studentName(s) {
   if (!s) return '—';
   const full = [s.firstName, s.lastName].filter(Boolean).join(' ');

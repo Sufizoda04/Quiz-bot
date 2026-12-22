@@ -85,15 +85,18 @@ async function hasAccess(studentId, topic) {
   return Boolean(row);
 }
 
-// Mavzu ruxsatlarini to'liq yangilash: "hammaga ochiq" belgisi va alohida ruxsat berilgan o'quvchilar
-async function setTopicAccess(topicId, { openForAll, studentIds }) {
+// Mavzu ruxsatlarini to'liq yangilash: "hammaga ochiq" belgisi va alohida ruxsat berilgan o'quvchilar.
+// knownIds — ustoz oynani ochganda ruxsati bor bo'lganlar: oyna ochiq turganda testdan o'tib,
+// mavzusi avtomatik ochilgan o'quvchi bu ro'yxatda bo'lmaydi va uning ruxsati o'chirilmaydi.
+async function setTopicAccess(topicId, { openForAll, studentIds, knownIds }) {
   const wanted = new Set(studentIds);
+  const known = knownIds ? new Set(knownIds) : null;
   return prisma.$transaction(async (tx) => {
     const topic = await tx.topic.findUnique({ where: { id: topicId } });
     const current = await tx.topicAccess.findMany({ where: { topicId }, select: { studentId: true } });
     const had = new Set(current.map((r) => r.studentId));
     const added = [...wanted].filter((id) => !had.has(id));
-    const removed = [...had].filter((id) => !wanted.has(id));
+    const removed = [...had].filter((id) => !wanted.has(id) && (!known || known.has(id)));
 
     if (removed.length) await tx.topicAccess.deleteMany({ where: { topicId, studentId: { in: removed } } });
     if (added.length) {
@@ -130,6 +133,20 @@ async function nextLockedTopic(studentId, courseId) {
   return topics.find((t) => t._count.questions > 0 && !t.openForAll && !granted.has(t.id)) || null;
 }
 
+// Mavzudan keyin keladigan (savollari bor) mavzu
+function nextTopic(topic) {
+  return prisma.topic.findFirst({
+    where: { courseId: topic.courseId, number: { gt: topic.number }, questions: { some: {} } },
+    orderBy: { number: 'asc' },
+  });
+}
+
+// Testdan o'tgan o'quvchiga mavzuni ochish (tranzaksiya ichida; oldin ochilgan bo'lsa — o'zgarishsiz)
+async function unlockTopic(tx, studentId, topicId) {
+  await tx.topicAccess.createMany({ data: [{ studentId, topicId }], skipDuplicates: true });
+  await tx.topic.updateMany({ where: { id: topicId, openedAt: null }, data: { openedAt: new Date() } });
+}
+
 module.exports = {
   topicLabel,
   listCourses,
@@ -147,4 +164,6 @@ module.exports = {
   setTopicAccess,
   setStudentAccess,
   nextLockedTopic,
+  nextTopic,
+  unlockTopic,
 };

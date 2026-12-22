@@ -5,7 +5,7 @@ import ResultModal from '../components/ResultModal.jsx';
 import Avatar from '../components/Avatar.jsx';
 import CourseCover from '../components/CourseCover.jsx';
 import { EmptyState, HeroArt, StarBadge } from '../components/Ornaments.jsx';
-import { api, formatDate, go, resultLabel } from '../api.js';
+import { api, formatDate, go, resultLabel, scoreClass } from '../api.js';
 import { BISMILLAH, dailyHikmat, todayLabel } from '../hikmat.js';
 
 function StatCard({ icon, tone, value, label, note, onClick }) {
@@ -118,8 +118,8 @@ export default function Dashboard() {
   const { stats, results, top, pending, courses = [] } = data;
   const steps = [
     {
-      title: 'Mavzuni oching',
-      text: "Darsliklar → mavzu → «Ruxsat»: hammaga yoki tanlangan o'quvchilarga.",
+      title: 'Birinchi mavzuni oching',
+      text: `Darsliklar → mavzu → «Ruxsat». Keyingi mavzular testdan ${stats.passPercent}% olganlarga o'zi ochiladi.`,
       done: stats.openTopics > 0,
       action: 'Darsliklar',
       onClick: () => go('courses'),
@@ -246,7 +246,7 @@ export default function Dashboard() {
                         <span className="muted xs">{r.courseTitle}</span>
                       </td>
                       <td>
-                        <span className={`score ${r.score >= 70 ? 'ok' : r.score >= 40 ? 'mid' : 'bad'}`}>{r.score}%</span>
+                        <span className={scoreClass(r.score, stats.passPercent)}>{r.score}%</span>
                       </td>
                       <td className="gold-text">+{r.tokensEarned}</td>
                       <td className="nowrap muted">{formatDate(r.completedAt)}</td>

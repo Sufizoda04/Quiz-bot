@@ -80,12 +80,14 @@ function greeting(student) {
   );
 }
 
-function howItWorks() {
+async function howItWorks() {
+  const passPercent = await Setting.getPassPercent();
   return (
     '<b>Qanday ishlaydi:</b>\n' +
     `✦ Har bir savolga <b>${config.defaultTimeLimit} soniya</b> beriladi\n` +
     `✦ Har bir to'g'ri javob — <b>+${config.tokensPerCorrect} token</b>\n` +
-    '✦ Mavzular ustoz ruxsat bergach ochiladi\n' +
+    `✦ Testdan <b>${passPercent}%</b> va undan yuqori olsangiz, keyingi mavzu o'zi ochiladi\n` +
+    `✦ ${passPercent}% dan kam bo'lsa, mavzuni takrorlab, qayta topshirasiz\n` +
     "✦ Umumiy reytingda o'rningizni kuzating"
   );
 }
@@ -107,10 +109,11 @@ async function greetNewcomer(ctx, student) {
 }
 
 async function welcome(ctx, student, { justApproved = false } = {}) {
+  const how = await howItWorks();
   if (justApproved) {
     await replyHtml(
       ctx,
-      `✅ <b>Parol to'g'ri!</b> Ilm yo'liga xush kelibsiz.\n\n${howItWorks()}\n\n${DUA}`,
+      `✅ <b>Parol to'g'ri!</b> Ilm yo'liga xush kelibsiz.\n\n${how}\n\n${DUA}`,
       webAppKeyboard(),
     );
   } else {
@@ -119,7 +122,7 @@ async function welcome(ctx, student, { justApproved = false } = {}) {
       `${greeting(student)}\n\n` +
         "Har bir savol — o'qiganingizni takrorlash, har bir to'g'ri javob — ilm yo'lidagi yana bir qadam. " +
         'Niyatni xolis qilib, sabr bilan davom eting.\n\n' +
-        `${howItWorks()}\n\n${DUA}`,
+        `${how}\n\n${DUA}`,
       webAppKeyboard(),
     );
   }
@@ -149,6 +152,7 @@ async function help(ctx) {
   const student = await Student.findOrCreateFromTelegram(ctx.from);
   if (student.isBlocked) return ctx.reply(BLOCKED_TEXT);
   if (!student.isApproved) return askCode(ctx);
+  const passPercent = await Setting.getPassPercent();
   return replyHtml(
     ctx,
     '<b>Qanday ishlaydi:</b>\n\n' +
@@ -156,7 +160,8 @@ async function help(ctx) {
       '2. Darslikni va sizga ochilgan mavzuni tanlang.\n' +
       `3. Har bir savolga ${config.defaultTimeLimit} soniya beriladi. Vaqt tugasa — «Pass».\n` +
       `4. Har bir to'g'ri javob — +${config.tokensPerCorrect} token.\n` +
-      "5. Natijangiz shu yerga keladi va reytingda ko'rinadi.\n\n" +
+      `5. ${passPercent}% va undan yuqori natija keyingi mavzuni ochadi. Kam bo'lsa, xohlagancha qayta topshirasiz.\n` +
+      "6. Natijangiz shu yerga keladi va reytingda ko'rinadi.\n\n" +
       DUA,
     webAppKeyboard(),
   );
@@ -232,6 +237,18 @@ async function sendResultMessage(student, r) {
     lines.push("ℹ️ Bu mavzu qayta ishlandi — token faqat birinchi urinishda beriladi.");
   }
   if (r.rank) lines.push(`🏆 Reytingdagi o'rningiz: ${r.rank}`);
+
+  const next = r.next ? `${r.next.label}: «${r.next.title}»` : '';
+  if (r.passed && r.next) {
+    lines.push('', `🔓 Barakalla, ${r.passPercent}% dan o'tdingiz! Keyingi mavzu ochiq:`, next);
+  } else if (r.passed) {
+    lines.push('', "🎓 Barakalla! Bu darslikning oxirgi mavzusi edi.");
+  } else if (r.next && !r.next.isOpen) {
+    lines.push(
+      '',
+      `🔒 Keyingi mavzu ochilishi uchun kamida ${r.passPercent}% kerak. Mavzuni takrorlab, testni qayta topshiring.`,
+    );
+  }
   lines.push('', 'Natijangiz reyting va ustoz paneliga yuborildi!');
 
   await bot.telegram.sendMessage(student.telegramId.toString(), lines.join('\n'), webAppKeyboard('📚 Ilovani ochish'));

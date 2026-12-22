@@ -28,6 +28,8 @@ module.exports = {
   tokensOnlyFirstAttempt: process.env.TOKENS_ONLY_FIRST_ATTEMPT !== 'false',
 
   tokensPerCorrect: 5,
+  // Testdan shuncha foiz olgan o'quvchiga keyingi mavzu avtomatik ochiladi (ustoz panelda o'zgartira oladi)
+  defaultPassPercent: 90,
   defaultTimeLimit: 15,
   // Javobdan keyin natija ko'rsatiladigan vaqt (ms) — Mini App ham shu qiymatdan foydalanadi
   feedbackDelayMs: 1500,

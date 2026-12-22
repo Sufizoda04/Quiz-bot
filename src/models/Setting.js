@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const prisma = require('../database/connection');
+const config = require('../config/default');
 
 // Chalkashtirmaydigan belgilar (0/O, 1/I yo'q)
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -74,6 +75,23 @@ async function setQuestionsPerQuiz(value) {
   return n;
 }
 
+// Keyingi mavzu avtomatik ochilishi uchun kerakli natija (foiz)
+async function getPassPercent() {
+  const value = Number(await get('passPercent'));
+  return Number.isInteger(value) && value > 0 ? value : config.defaultPassPercent;
+}
+
+async function setPassPercent(value) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > 100) {
+    const err = new Error("O'tish foizi 1 dan 100 gacha butun son bo'lsin");
+    err.status = 400;
+    throw err;
+  }
+  await set('passPercent', n);
+  return n;
+}
+
 module.exports = {
   normalizeCode,
   getAccessCode,
@@ -81,4 +99,6 @@ module.exports = {
   regenerateAccessCode,
   getQuestionsPerQuiz,
   setQuestionsPerQuiz,
+  getPassPercent,
+  setPassPercent,
 };

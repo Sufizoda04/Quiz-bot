@@ -63,7 +63,8 @@ function answerResponse(entry, session, position) {
   };
 }
 
-function resultPayload(result, student, rank) {
+// pass — passInfo() natijasi
+function resultPayload(result, student, rank, pass) {
   return {
     resultId: result.id,
     topicNumber: result.topicNumber,
@@ -79,6 +80,23 @@ function resultPayload(result, student, rank) {
     isFirstAttempt: result.isFirstAttempt,
     totalTokens: student ? student.totalTokens : 0,
     rank,
+    ...pass,
+  };
+}
+
+// Testdan o'tdimi (yetarli foiz oldimi) va keyingi mavzu unga ochiqmi
+async function passInfo(studentId, topic, score) {
+  const [passPercent, next] = await Promise.all([Setting.getPassPercent(), topic ? Course.nextTopic(topic) : null]);
+  const passed = score >= passPercent;
+  return {
+    passPercent,
+    passed,
+    next: next && {
+      id: next.id,
+      label: Course.topicLabel(next, topic.course),
+      title: next.title,
+      isOpen: passed || (await Course.hasAccess(studentId, next)),
+    },
   };
 }
 
@@ -121,11 +139,12 @@ async function streakDays(studentId) {
 async function existingResult(sessionId, studentId) {
   const result = await QuizResult.findBySessionId(sessionId);
   if (!result || (studentId && result.studentId !== studentId)) return null;
-  const [student, rank] = await Promise.all([
+  const [student, rank, topic] = await Promise.all([
     Student.findById(result.studentId),
     Student.getRank(result.studentId),
+    result.topicId ? Course.findTopic(result.topicId) : null,
   ]);
-  return resultPayload(result, student, rank);
+  return resultPayload(result, student, rank, await passInfo(result.studentId, topic, result.score));
 }
 
 // Sessiyani yakunlab bazaga yozish (javob berilmagan savollar — pass)
@@ -141,7 +160,7 @@ async function finalizeSession(session) {
     });
   }
 
-  const topic = await prisma.topic.findUnique({ where: { id: session.topicId }, include: { course: true } });
+  const topic = await Course.findTopic(session.topicId);
   const count = (status) => answers.filter((a) => a.status === status).length;
   const correctCount = count('correct');
   const wrongCount = count('wrong');
@@ -149,6 +168,7 @@ async function finalizeSession(session) {
   const totalQuestions = answers.length;
   const tokensEarned = awardsTokens(session.isFirstAttempt) ? Student.calcTokens(correctCount) : 0;
   const score = totalQuestions ? Math.round((correctCount / totalQuestions) * 100) : 0;
+  const pass = await passInfo(session.studentId, topic, score);
 
   let saved;
   try {
@@ -177,6 +197,8 @@ async function finalizeSession(session) {
         tokens: tokensEarned,
       });
       await tx.quizSession.deleteMany({ where: { id: session.id } });
+      // Yetarli foiz olgan o'quvchiga keyingi mavzu ustoz ishtirokisiz ochiladi
+      if (pass.passed && pass.next) await Course.unlockTopic(tx, session.studentId, pass.next.id);
       return { result, student };
     });
   } catch (err) {
@@ -186,7 +208,7 @@ async function finalizeSession(session) {
   }
 
   const rank = await Student.getRank(saved.student.id);
-  const payload = resultPayload(saved.result, saved.student, rank);
+  const payload = resultPayload(saved.result, saved.student, rank, pass);
   await notifyStudent(saved.student, payload);
   return payload;
 }
@@ -217,13 +239,15 @@ async function me(req, res) {
     },
   };
   if (access.approved) {
-    const [fresh, rank, streak, perQuiz] = await Promise.all([
+    const [fresh, rank, streak, perQuiz, passPercent] = await Promise.all([
       Student.findById(s.id),
       Student.getRank(s.id),
       streakDays(s.id),
       Setting.getQuestionsPerQuiz(),
+      Setting.getPassPercent(),
     ]);
     payload.settings.questionsPerQuiz = perQuiz;
+    payload.settings.passPercent = passPercent;
     payload.student = publicStudent(fresh || s, rank, { streak });
   } else {
     payload.student = { name: Student.displayName(s), firstName: s.firstName };
@@ -252,17 +276,20 @@ async function join(req, res) {
 
 // GET /api/courses — darsliklar va o'quvchi progressi
 async function courses(req, res) {
-  const [list, granted, progress] = await Promise.all([
+  const [list, granted, progress, passPercent] = await Promise.all([
     Course.listCourses({ onlyActive: true }),
     Course.grantedTopicIds(req.student.id),
     QuizResult.progressByStudent(req.student.id),
+    Setting.getPassPercent(),
   ]);
+  const passed = (t) => Boolean(progress[t.id]) && progress[t.id].bestScore >= passPercent;
   res.json({
     courses: list.map((c) => {
       const topics = c.topics.filter((t) => t._count.questions > 0);
       const open = topics.filter((t) => t.openForAll || granted.has(t.id));
-      // Navbatdagi mavzu: ochiq, lekin hali ishlanmagan birinchi mavzu
-      const next = open.find((t) => !progress[t.id]);
+      // Navbatdagi mavzu: ochiq, lekin hali ishlanmagan birinchi mavzu;
+      // bunday mavzu bo'lmasa — yetarli foiz olinmagan (qayta topshiriladigan) birinchi mavzu
+      const next = open.find((t) => !progress[t.id]) || open.find((t) => !passed(t));
       return {
         id: c.id,
         title: c.title,
@@ -271,7 +298,7 @@ async function courses(req, res) {
         unitName: c.unitName,
         topicCount: topics.length,
         openCount: open.length,
-        doneCount: topics.filter((t) => progress[t.id]).length,
+        doneCount: topics.filter(passed).length, // yetarli foiz bilan o'tilgan mavzular
         questionCount: topics.reduce((sum, t) => sum + t._count.questions, 0),
         next: next
           ? {
@@ -280,6 +307,7 @@ async function courses(req, res) {
               title: next.title,
               label: Course.topicLabel(next, c),
               questionCount: next._count.questions,
+              bestScore: progress[next.id] ? progress[next.id].bestScore : null,
             }
           : null,
       };

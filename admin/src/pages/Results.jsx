@@ -3,18 +3,19 @@ import usePoll from '../usePoll.js';
 import Icon from '../components/Icon.jsx';
 import ResultModal from '../components/ResultModal.jsx';
 import Avatar from '../components/Avatar.jsx';
-import { api, formatDate, go, resultLabel } from '../api.js';
+import { api, formatDate, go, resultLabel, scoreClass } from '../api.js';
 
 export default function Results() {
-  const { data, error } = usePoll(() => api('/results').then((d) => d.results));
+  const { data, error } = usePoll(() => api('/results'));
   const [resultId, setResultId] = useState(null);
   const [course, setCourse] = useState('');
 
   if (error) return <p className="error-text">{error}</p>;
   if (!data) return <div className="spinner" />;
 
-  const titles = [...new Set(data.map((r) => r.courseTitle).filter(Boolean))];
-  const list = course ? data.filter((r) => r.courseTitle === course) : data;
+  const { results, passPercent } = data;
+  const titles = [...new Set(results.map((r) => r.courseTitle).filter(Boolean))];
+  const list = course ? results.filter((r) => r.courseTitle === course) : results;
 
   return (
     <>
@@ -79,7 +80,7 @@ export default function Results() {
                   <td>{r.wrongCount}</td>
                   <td>{r.passCount}</td>
                   <td>
-                    <span className={`score ${r.score >= 70 ? 'ok' : r.score >= 40 ? 'mid' : 'bad'}`}>{r.score}%</span>
+                    <span className={scoreClass(r.score, passPercent)}>{r.score}%</span>
                   </td>
                   <td className="gold-text">
                     +{r.tokensEarned}

@@ -13,13 +13,57 @@ const ROSETTE = [118, 96].map((r) => starPath(120, 120, r));
 
 const AUTO_CLOSE_SEC = 12;
 
-export default function Result({ result: r, onHome, onRating, onRetry, onCourse }) {
+// Testdan o'tdimi: o'tgan bo'lsa — keyingi mavzu, o'tmagan bo'lsa — qayta topshirish
+function PassCard({ r, busy, onNext, onRetry }) {
+  if (r.passed) {
+    return (
+      <section className="card pass-card ok">
+        <span className="pass-icon">
+          <Icon name={r.next ? 'unlock' : 'trophy'} size={22} strokeWidth={2.2} />
+        </span>
+        <div className="grow">
+          <p className="pass-label">{r.next ? 'Keyingi mavzu ochildi' : "Darslik oxirigacha o'tildi"}</p>
+          <p className="pass-title">
+            {r.next ? `${r.next.label}: ${r.next.title}` : 'Bu darslikning oxirgi mavzusi edi. Alloh ilmingizni ziyoda qilsin!'}
+          </p>
+        </div>
+        {r.next && (
+          <button className="btn btn-gold btn-lg btn-block" onClick={onNext} disabled={busy}>
+            <Icon name="play" size={18} /> Keyingi mavzuni boshlash
+          </button>
+        )}
+      </section>
+    );
+  }
+  // Foiz yaxlitlanadi, shuning uchun chegara yarim foizdan hisoblanadi
+  const needed = Math.ceil(((r.passPercent - 0.5) * r.totalQuestions) / 100);
+  return (
+    <section className="card pass-card">
+      <span className="pass-icon">
+        <Icon name="lock" size={21} strokeWidth={2.2} />
+      </span>
+      <div className="grow">
+        <p className="pass-label">
+          {r.next && !r.next.isOpen ? `Keyingi mavzu ${r.passPercent}% dan ochiladi` : `O'tish uchun ${r.passPercent}% kerak`}
+        </p>
+        <p className="pass-title">
+          {r.totalQuestions} ta savoldan kamida {needed} tasiga to'g'ri javob bering. Xohlagancha qayta topshirishingiz mumkin.
+        </p>
+      </div>
+      <button className="btn btn-primary btn-lg btn-block" onClick={onRetry} disabled={busy}>
+        <Icon name="refresh" size={18} /> Qayta topshirish
+      </button>
+    </section>
+  );
+}
+
+export default function Result({ result: r, busy, onHome, onRating, onRetry, onCourse, onNext }) {
   const inTelegram = Boolean(tg?.initData);
   const [left, setLeft] = useState(inTelegram ? AUTO_CLOSE_SEC : null);
   const [answers, setAnswers] = useState(null);
   const [loadingAnswers, setLoadingAnswers] = useState(false);
   const score = useCountUp(r.score, 1100);
-  const great = r.score >= 70;
+  const great = r.passed;
 
   useEffect(() => {
     if (left === null) return undefined;
@@ -49,11 +93,11 @@ export default function Result({ result: r, onHome, onRating, onRetry, onCourse 
     }
   };
 
-  const title = great ? 'Barakalla!' : r.score >= 40 ? 'Yaxshi natija!' : 'Mashqni davom ettiring';
+  const title = great ? 'Barakalla!' : r.score >= 70 ? 'Oz qoldi!' : r.score >= 40 ? 'Yaxshi harakat!' : 'Mashqni davom ettiring';
   const subtitle = great
-    ? "Ajoyib — bilimingiz mustahkam"
+    ? 'Ajoyib — bilimingiz mustahkam'
     : r.score >= 40
-      ? "Yana bir oz takrorlasangiz, a'lo bo'ladi"
+      ? "Yana bir oz takrorlasangiz, albatta o'tasiz"
       : "Mavzuni qayta o'qib, yana urinib ko'ring";
   const color = great ? 'var(--ok)' : r.score >= 40 ? 'var(--gold)' : 'var(--bad)';
 
@@ -95,6 +139,8 @@ export default function Result({ result: r, onHome, onRating, onRetry, onCourse 
         </span>
       </div>
 
+      <PassCard r={r} busy={busy} onNext={stay(onNext)} onRetry={stay(onRetry)} />
+
       <div className="card earn-card">
         <div>
           <span className="muted xs">Ushbu testda</span>
@@ -129,9 +175,11 @@ export default function Result({ result: r, onHome, onRating, onRetry, onCourse 
           <button className="btn btn-light" onClick={stay(onCourse || onRating)}>
             <Icon name={onCourse ? 'book' : 'trophy'} size={18} /> {onCourse ? 'Darslik' : 'Reyting'}
           </button>
-          <button className="btn btn-light" onClick={stay(onRetry)}>
-            <Icon name="refresh" size={18} /> Qayta
-          </button>
+          {r.passed && (
+            <button className="btn btn-light" onClick={stay(onRetry)} disabled={busy}>
+              <Icon name="refresh" size={18} /> Qayta
+            </button>
+          )}
         </div>
         {inTelegram && left !== null && (
           <p className="close-note">
